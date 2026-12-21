@@ -117,6 +117,7 @@ test("only the person's own Enter past a card's last question moves focus onto i
         (forged) => window.parent.postMessage({ ...forged, type: "questioned", end: true }, "*"),
         heard,
       );
+      await new Promise((resolve) => setTimeout(resolve, 500));
       await expect.poll(() => ends, { message: where }).toBe(before + 1);
       // The window waits this many frames for a gesture's frame to take focus, then asks where
       // Chromium keeps it, and acts on the answer a frame later at most.
