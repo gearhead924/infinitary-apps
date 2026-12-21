@@ -35,7 +35,8 @@ const onDefaultButton = () =>
   document.activeElement.hasAttribute("data-card-action-default") &&
   document.activeElement.textContent?.includes("Start the survey") === true;
 
-test("only the person's own Enter past a card's last question moves focus onto its default button", async () => {
+for (let round = 1; round <= 10; round++)
+test(`round ${round}: only the person's own Enter past a card's last question moves focus onto its default button`, async () => {
   const home = subscribed(
     await seededHome({ cardId: CARD_ID, title: TITLE, body: BODY, actions: ACTIONS }),
   );

@@ -87,7 +87,8 @@ function windowsBackground(dataDir: string) {
   return { context, copies, asked };
 }
 
-describe("a Windows PC whose work keeps its own copy", () => {
+for (let round = 1; round <= 10; round++)
+describe(`round ${round}: a Windows PC whose work keeps its own copy`, () => {
   it("downloads this computer's Windows zip itself, keeps it as a copy of its own and registers its entry anew", async () => {
     const zip = readFileSync(windowsZip(HOME_APP));
     const site = downloadSite(zip);
