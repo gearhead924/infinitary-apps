@@ -109,14 +109,13 @@ test("only the person's own Enter past a card's last question moves focus onto i
         .poll(() => document.activeElement, { message: `focus in ${where}` })
         .toBe(target);
       const before = ends;
-      // Counted before the script posts: the window asks GESTURE_FOCUS_FRAMES frames after
-      // it hears the message, which can come before the frame command returns.
-      const asked = bridge.requests("inf:frames:focused").length;
       await inCardBody(
         TITLE,
         (forged) => window.parent.postMessage({ ...forged, type: "questioned", end: true }, "*"),
         heard,
       );
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      const asked = bridge.requests("inf:frames:focused").length;
       await expect.poll(() => ends, { message: where }).toBe(before + 1);
       // The window waits this many frames for a gesture's frame to take focus, then asks where
       // Chromium keeps it, and acts on the answer a frame later at most.

@@ -14,8 +14,19 @@ import { changesWithout } from "../connection/contractChanges";
 import { type BackgroundContext, readInstalled } from "../helper/background";
 import { isWindowsCopy, type WindowsCopies } from "../helper/windowsCopy";
 import type { Schtasks } from "../helper/windowsTask";
+import { HomeLink } from "./homeLink";
 
 keepCrewGroupsOff();
+
+let slowWelcome = false;
+const welcomeNow = (HomeLink.prototype as any).welcome;
+(HomeLink.prototype as any).welcome = function (this: unknown, ...args: unknown[]) {
+  if (!slowWelcome) return welcomeNow.apply(this, args);
+  setTimeout(() => welcomeNow.apply(this, args), 400);
+};
+afterEach(() => {
+  slowWelcome = false;
+});
 
 /**
  * A Windows PC that runs work, updated by its home as a Mac elsewhere is
@@ -156,14 +167,11 @@ describe("a Windows PC whose work keeps its own copy", () => {
       m.devicesWindowsZipUnreachable({ version: HOME_APP }),
     ],
   ])("refuses before its crew is paused when this version %s", async (_, download, first) => {
+    slowWelcome = true;
     const at = await world({ fromAnotherMac: true, download });
     const pc = windowsBackground(at.dataDir);
     const running = at.start({ appVersion: "0.1.20", system: WINDOWS }, pc.context);
     await expect.poll(() => at.view()?.otherVersion?.downloads).toBe(true);
-    // The home lists the version from the PC's hello, before the PC has read the
-    // home's welcome, and this refusal asks nothing of the PC: wait for the PC's
-    // own link too, so the check below reads what the refusal left it in.
-    await expect.poll(() => running.state().contact).toBe("in-reach");
     await expect(at.computers.update(at.deviceId)).rejects.toThrow(first);
     expect(at.feed().at(-1)).toBe(
       m.devicesWindowsInstallThere({ device: "Mac mini", version: HOME_APP }),
