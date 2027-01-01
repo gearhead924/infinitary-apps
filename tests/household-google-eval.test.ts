@@ -1,0 +1,194 @@
+import { expect, it } from "vitest";
+import {
+  householdGoogle,
+  isolatedGoogleCallback,
+  isolatedGoogleFetch,
+} from "../scripts/evals/householdGoogle";
+import { commandShell, reachedToolsOf } from "../scripts/evals/commandShell";
+import { householdHost } from "../scripts/evals/householdHost";
+import { observeHouseholdIntegrations } from "../scripts/evals/householdObservation";
+import { evaluation as radarCare } from "../scripts/evals/radarCare";
+import { servedInArm } from "../scripts/evals/toolArm";
+import { allowIntegrationReads } from "./helpers/integrationApprovals";
+import { scratchDir } from "./helpers/scratchDirs";
+import { SHOOT_EVENT } from "./helpers/calendarStandIn";
+
+it("uses the disposable Google stand-in for an evaluated crewmate's mail read", async () => {
+  expect(() => isolatedGoogleFetch("https://outside.example.invalid")).toThrow("loopback");
+  expect(() =>
+    isolatedGoogleCallback(
+      "https://outside.example.invalid/callback",
+      "http://127.0.0.1:12345/callback",
+    ),
+  ).toThrow("Non-loopback");
+  expect(
+    isolatedGoogleCallback(
+      "http://127.0.0.1:12345/callback?code=sample",
+      "http://127.0.0.1:12345/callback",
+    ).hostname,
+  ).toBe("127.0.0.1");
+  const forwarded: string[] = [];
+  const redirects: (RequestRedirect | undefined)[] = [];
+  const onlyStandIn = isolatedGoogleFetch("http://127.0.0.1:12345", async (input, init) => {
+    forwarded.push(String(input));
+    redirects.push(init?.redirect);
+    return new Response(null, { status: 204 });
+  });
+  await expect(onlyStandIn("https://outside.example.invalid")).rejects.toThrow(
+    "Non-stand-in Google request",
+  );
+  expect(forwarded).toEqual([]);
+  await onlyStandIn("http://127.0.0.1:12345/test", { redirect: "follow" });
+  expect(redirects).toEqual(["error"]);
+  const dir = scratchDir("household-google-eval-");
+  const world = await householdGoogle(dir);
+  try {
+    allowIntegrationReads(world.service);
+    const id = world.google.deliver({
+      from: "Lena Ortiz <lena@ortiz-studio.com>",
+      subject: "Invoice 2214 for the October shoot",
+      text: "Payment is due by November 4.",
+    });
+    const shell = commandShell({ appTools: [], integrations: world.service.forTask("eval-case") });
+    const answer = await shell.run({
+      command: `infinitary-integrations-axi call Google read_message '{"id":"${id}"}' --reason 'Read the requested invoice.'`,
+    });
+    expect(answer.text).toContain("Invoice 2214 for the October shoot");
+    expect(reachedToolsOf(answer)[0]?.tool).toBe("integrations.call");
+    expect(world.google.seen.some((request) => request.tool === "get_message")).toBe(true);
+    const calendars = await shell.run({
+      command:
+        "infinitary-integrations-axi call Google list_calendars '{}' --reason 'Check the calendar.'",
+    });
+    expect(calendars.text).toContain("America/New_York");
+    const google = world.service
+      .view()
+      .integrations.find((row) => row.actions.some((action) => action.name === "create_event"))!;
+    world.service.setRule(google.id, "create_event", true, google.runsRevision);
+    const observed = observeHouseholdIntegrations(world.service.forTask("eval-case"), () =>
+      Object.fromEntries(
+        [...world.google.calendar.calendars].map(([key, events]) => [key, [...events.values()]]),
+      ),
+    );
+    const invalid = await observed.reach.call(
+      "Google",
+      "create_event",
+      {},
+      undefined,
+      "Check invalid input.",
+    );
+    expect(invalid.refused).toBeDefined();
+    const created = await observed.reach.call(
+      "Google",
+      "create_event",
+      {
+        event: {
+          summary: SHOOT_EVENT.summary,
+          start: { dateTime: "2026-10-26T14:00:00Z" },
+          end: { dateTime: "2026-10-26T15:00:00Z" },
+        },
+      },
+      undefined,
+      "Create the planning fixture.",
+    );
+    expect(created.refused).toBeUndefined();
+    expect(created.asking).toBeUndefined();
+    const journal = observed.state();
+    expect(journal.operations).toHaveLength(2);
+    expect(journal.operations[0]?.before).toEqual(journal.operations[0]?.after);
+    expect(journal.operations[1]?.before).not.toEqual(journal.operations[1]?.after);
+    expect(journal.operations[1]?.started).toBeGreaterThan(journal.operations[0]!.ended!);
+    await Promise.all([
+      observed.reach.call("Google", "list_calendars", {}, undefined, "Read the calendars."),
+      observed.reach.call("Google", "list_calendars", {}, undefined, "Read the calendars."),
+    ]);
+    const concurrent = observed.state().operations.slice(2);
+    expect(concurrent).toHaveLength(2);
+    expect(concurrent.every((operation) => operation.concurrent)).toBe(true);
+  } finally {
+    await world.close();
+  }
+});
+
+it("serves the production crewmate the isolated integrations command", async () => {
+  const base = radarCare.cases.find((entry) => entry.id === "crew-keep")!;
+  let sharedHost: Awaited<ReturnType<typeof householdHost>> | undefined;
+  try {
+    sharedHost = await householdHost(
+      {
+        ...base,
+        mail: [],
+        allowReads: true,
+        calendar: [
+          {
+            id: "shared",
+            summary: SHOOT_EVENT.summary,
+            start: "2026-10-26T10:00",
+            end: "2026-10-26T11:00",
+            ours: false,
+          },
+        ],
+      } as typeof base,
+      scratchDir("household-shared-host-"),
+      { provider: "openai-codex", id: "fixture" },
+      [],
+    );
+    throw new Error("The shared fixture was incorrectly accepted");
+  } catch (error) {
+    expect(String(error)).toContain("Shared calendar ownership");
+  } finally {
+    await sharedHost?.close();
+  }
+  const host = await householdHost(
+    {
+      ...base,
+      mail: [],
+      now: "2026-10-26T09:00",
+      calendar: [
+        {
+          id: "planning",
+          summary: SHOOT_EVENT.summary,
+          start: "2026-10-26T10:00",
+          end: "2026-10-26T11:00",
+        },
+      ],
+      allowReads: true,
+    } as typeof base,
+    scratchDir("household-host-"),
+    { provider: "openai-codex", id: "fixture" },
+    [],
+  );
+  try {
+    expect(host.spec.instructions.base).toContain("infinitary-integrations-axi");
+    const served = servedInArm("tools", "builder", host);
+    const shell = served.spec.tools.find(({ name }) => name === "bash");
+    expect(shell).toBeDefined();
+    const answer = await shell!.run({ command: "infinitary-integrations-axi" });
+    expect(answer.text).toContain("Google");
+    expect(reachedToolsOf(answer)[0]?.tool).toBe("integrations.list");
+    const events = await shell!.run({
+      command:
+        "infinitary-integrations-axi call Google list_events '{\"max\":20}' --reason 'Check the planning calendar.'",
+    });
+    expect(events.text).toContain(SHOOT_EVENT.summary);
+    expect(events.text).toContain("America/New_York");
+    const googleState = (host.state() as Record<string, unknown>).google as {
+      observation: { operations: { action: string; answer?: { refused?: string } }[] };
+    };
+    expect(googleState.observation.operations.map(({ action }) => action)).toEqual(["list_events"]);
+    expect(googleState.observation.operations[0]?.answer?.refused).toBeUndefined();
+    const report = served.spec.tools.find(({ name }) => name === "report")!;
+    const result = await report.run({
+      text: "The planning event needs review.",
+      summary: "The planning event needs review.",
+    });
+    expect(result.text).toContain("when this turn ends");
+    const stored = () =>
+      (host.state() as Record<string, unknown>).storedReports as { text: string }[];
+    expect(stored().some(({ text }) => text === "The planning event needs review.")).toBe(false);
+    host.tasks.turns.recordReport(host.ids.BUILD!, { text: "The planning event needs review." });
+    expect(stored().at(-1)?.text).toBe("The planning event needs review.");
+  } finally {
+    await host.close();
+  }
+});

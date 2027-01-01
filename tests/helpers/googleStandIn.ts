@@ -262,6 +262,7 @@ export async function startGoogleStandIn() {
     withoutSend: false,
     /** Google answers at most this many conversations or events a page, fewer than asked. */
     pageSize: undefined as number | undefined,
+    timeZone: undefined as string | undefined,
     /** Calendar lists a cancelled event with its status, as its event schema allows. */
     listsCancelled: false,
     /** The stand-in's clock, for Calendar's default window and an event's `updated`. */

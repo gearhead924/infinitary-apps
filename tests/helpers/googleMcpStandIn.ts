@@ -336,6 +336,7 @@ export type GoogleMcpWorld = {
     withoutSend: boolean;
     /** Google answers at most this many conversations or events a page, fewer than asked. */
     pageSize?: number;
+    timeZone?: string;
     /**
      * Calendar lists a cancelled event with `status: "cancelled"`, as its
      * event schema allows; Google's REST listing does so for a cancelled
@@ -722,7 +723,7 @@ export function calendarMcpServer(world: GoogleMcpWorld): McpServer {
         calendars: [...world.calendars.keys()].map((id) => ({
           id,
           summary: id === "primary" ? "Ada Park" : "Ortiz Studio",
-          timeZone: "America/Los_Angeles",
+          timeZone: world.knobs.timeZone ?? "America/Los_Angeles",
           accessRole: "owner",
           primary: id === "primary",
         })),
@@ -769,7 +770,7 @@ export function calendarMcpServer(world: GoogleMcpWorld): McpServer {
       const size = Math.min(pageSize ?? 100, world.knobs.pageSize ?? EVENTS_A_PAGE);
       return text({
         summary: calendarId ?? "primary",
-        timeZone: "America/Los_Angeles",
+        timeZone: world.knobs.timeZone ?? "America/Los_Angeles",
         events: listed.slice(offset, offset + size),
         ...(offset + size < listed.length ? { nextPageToken: String(offset + size) } : {}),
       });

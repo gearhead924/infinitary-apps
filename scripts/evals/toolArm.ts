@@ -12,6 +12,7 @@ import {
   DISTINCTIVE_BRIDGED_APP_TOOLS,
 } from "../../src/core/axi/appToolWords.ts";
 import type { BoundTool } from "../../src/core/session/tools.ts";
+import type { TaskIntegrations } from "../../src/core/integrations/serviceTypes.ts";
 import { SETTING_PREFIXES } from "../../src/shared/envSettings.ts";
 import { SEAT_COMMAND_TOOL_NAME, seatCommandsNote } from "../../src/core/axi/seatCommands.ts";
 import { SEAT_COMMAND_TABLE, seatCommandWords } from "../../src/core/axi/seatRegistry.ts";
@@ -157,6 +158,7 @@ type ArmSeat = {
   files?: ShellFiles | undefined;
   /** The task commands the seat's own shell runs, in the commands arm (`ownShell`). */
   ownShell?: BoundTool | undefined;
+  integrations?: TaskIntegrations | undefined;
 };
 
 /** The commands a seat's tools belong to, with the verbs it holds of each. */
@@ -302,6 +304,8 @@ export function servedInArm<H extends ArmSeat>(
 ): H & Pick<ArmSeat, "ownShell"> {
   if (host.fenced) return arm === "commands" ? readerInCommands(host) : host;
   if (role === "firstmate") return arm === "commands" ? firstmateInCommands(host) : host;
+  if (host.integrations && host.spec.builtins === "coding")
+    throw new Error("An isolated integration case cannot use a real shell");
   const held = host.spec.tools.filter((tool) => isBridgedAppTool(tool.name));
   if (held.length === 0) return host;
   const files = new ShellFiles(host.cardBodiesDir);
@@ -311,10 +315,10 @@ export function servedInArm<H extends ArmSeat>(
   // A seat with the client's own coding tools already has a real shell.
   if (arm === "tools") {
     if (host.spec.builtins === "coding") return host;
-    return { ...host, spec: { ...host.spec, tools: [...host.spec.tools, commandShell({ appTools: [] }, seat)] }, files };
+    return { ...host, spec: { ...host.spec, tools: [...host.spec.tools, commandShell({ appTools: [], integrations: host.integrations }, seat)] }, files };
   }
   const kept = host.spec.tools.filter((tool) => !isBridgedAppTool(tool.name));
-  const grant = { appTools: held, ...(host.commands?.home ? { appHome: host.commands.home } : {}) };
+  const grant = { appTools: held, integrations: host.integrations, ...(host.commands?.home ? { appHome: host.commands.home } : {}) };
   const own = host.spec.builtins === "coding";
   const note = appCommandsNote(held) ?? "";
   const rendered = (text: string) => inCommandWords(text);

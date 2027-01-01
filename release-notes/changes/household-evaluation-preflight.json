@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "household-evaluation-preflight",
+      "reason": "This adds isolated developer evaluation fixtures and an incomplete-coverage diagnostic without changing the shipped app."
+    }
+  ]
+}

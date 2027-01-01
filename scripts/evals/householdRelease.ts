@@ -1,0 +1,74 @@
+import { execFileSync } from "node:child_process";
+import { hostEnv } from "../../src/core/hostEnv.ts";
+
+const COMMIT = /^[0-9a-f]{40}$/;
+const TAG = /^[A-Za-z0-9][A-Za-z0-9._/-]*$/;
+const MAX_FILE = 1024 * 1024;
+
+type TreeEntry = { mode: string; path: string };
+
+function git(repository: string, args: string[], maxBuffer = MAX_FILE): string {
+  return execFileSync("git", ["-C", repository, ...args], {
+    encoding: "utf8",
+    env: hostEnv(),
+    maxBuffer,
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+}
+
+function tree(repository: string, commit: string, path: string): TreeEntry[] {
+  return git(repository, ["ls-tree", "-rz", "--full-tree", commit, "--", path])
+    .split("\0")
+    .filter(Boolean)
+    .map((line) => {
+      const match = /^(\d{6}) blob [0-9a-f]{40}\t(.+)$/.exec(line);
+      if (!match || !["100644", "100755"].includes(match[1]!))
+        throw new Error("Evaluation input must be regular files");
+      return { mode: match[1]!, path: match[2]! };
+    });
+}
+
+function file(repository: string, commit: string, path: string): string {
+  return git(repository, ["show", `${commit}:${path}`]);
+}
+
+export function readHouseholdRelease(
+  repository: string,
+  tag: string,
+  commit: string,
+  corpusCommit: string,
+) {
+  if (!COMMIT.test(commit) || !COMMIT.test(corpusCommit) || !TAG.test(tag))
+    throw new Error("Name a release tag and full release and corpus commit IDs");
+  git(repository, ["check-ref-format", `refs/tags/${tag}`]);
+  const actual = git(repository, ["rev-parse", "--verify", `refs/tags/${tag}^{commit}`]).trim();
+  if (actual !== commit) throw new Error("The release tag does not name the evaluated commit");
+  git(repository, ["cat-file", "-e", `${corpusCommit}^{commit}`]);
+  const rules = tree(repository, commit, "household/AGENTS.md");
+  if (rules.length !== 1 || rules[0]!.path !== "household/AGENTS.md")
+    throw new Error("The tagged release has no regular household rules file");
+  const cases = tree(repository, corpusCommit, "tests/eval/cases");
+  if (
+    cases.length === 0 ||
+    cases.some(({ path }) => !/^tests\/eval\/cases\/[a-z0-9][a-z0-9-]*\.json$/.test(path))
+  )
+    throw new Error("The corpus must contain labelled case files");
+  const vault = tree(repository, corpusCommit, "tests/eval/vault");
+  const weights = tree(repository, corpusCommit, "tests/eval/weights.json");
+  if (weights.length !== 1 || weights[0]!.path !== "tests/eval/weights.json")
+    throw new Error("The corpus has no regular weights file");
+  return {
+    tag,
+    commit,
+    corpusCommit,
+    rules: file(repository, commit, rules[0]!.path),
+    cases: cases.map(({ path }) => JSON.parse(file(repository, corpusCommit, path)) as unknown),
+    vault: Object.fromEntries(
+      vault.map(({ path }) => [
+        path.slice("tests/eval/vault/".length),
+        file(repository, corpusCommit, path),
+      ]),
+    ),
+    weights: JSON.parse(file(repository, corpusCommit, weights[0]!.path)) as unknown,
+  };
+}
