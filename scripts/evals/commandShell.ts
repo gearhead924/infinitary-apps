@@ -3,7 +3,9 @@ import { answerAppToolOp, type AppToolGrant } from "../../src/core/axi/appToolCa
 import { appToolAxi, type AppToolConnection, type JsonSchema } from "../../src/core/axi/appToolCommands.ts";
 import { appToolCommandSpec } from "../../src/core/axi/appToolRegistry.ts";
 import { withAppToolWords } from "../../src/core/axi/appToolWords.ts";
-import { runTaskAxiCli } from "../../src/core/axi/cli.ts";
+import { runTaskAxiCli, type TaskAxiCli } from "../../src/core/axi/cli.ts";
+import { integrationsAxi, type IntegrationsConnection } from "../../src/core/axi/integrationCommands.ts";
+import type { TaskIntegrations } from "../../src/core/integrations/serviceTypes.ts";
 import type { BoundTool, ToolOutput } from "../../src/core/session/tools.ts";
 import { NotPlainCommand, type PlainCommand, shellCommands } from "../../src/core/axi/commandLine.ts";
 import {
@@ -101,7 +103,7 @@ For commands that are harder to parse at a glance (piped commands, obscure flags
   ),
 });
 
-type ShellGrant = AppToolGrant & { appTools: readonly BoundTool[] };
+type ShellGrant = AppToolGrant & { appTools: readonly BoundTool[]; integrations?: TaskIntegrations };
 
 /**
  * The stand-in for a seat whose `tools` are the session's granted bridged app tools, its files kept
@@ -193,6 +195,33 @@ async function runCommand(
         command: words[0]!,
       },
     };
+  if (words[0] === "infinitary-integrations-axi" && grant.integrations) {
+    const integrations = grant.integrations;
+    let reached: ReachedTool | undefined;
+    const connection: IntegrationsConnection = {
+      call: async (_command, op, input) => {
+        const params = input as Record<string, unknown>;
+        reached = { tool: op, params };
+        let answer;
+        if (op === "integrations.list") answer = { data: { integrations: await integrations.list() } };
+        else if (op === "integrations.show") {
+          const shown = await integrations.show(String(params.name ?? ""));
+          answer = "refused" in shown ? shown : { data: shown };
+        } else if (op === "integrations.call") {
+          answer = await integrations.call(String(params.name ?? ""), String(params.action ?? ""), params.input, undefined, String(params.reason ?? ""));
+        } else {
+          answer = { text: "Asking ahead is unavailable in this isolated evaluation.", refused: "refused" as const };
+        }
+        reached.output = { text: JSON.stringify(answer), ...(answer.refused ? { details: { refusal: answer.refused } } : {}) };
+        return { kind: "answer", answer };
+      },
+    };
+    const cli = integrationsAxi("evaluation", async () => connection);
+    const argv = words.slice(1);
+    const { stdout, exitCode } = await runCli(cli, argv);
+    const kind: ShellCall["kind"] = argv.includes("--help") ? "help" : reached ? "call" : "malformed";
+    return { stdout, shell: { exitCode, kind, command: words[0], ...(reached ? { tool: reached.tool, params: reached.params } : {}) }, ...(reached ? { reached } : {}) };
+  }
   const named = bridgedCommandOf(words);
   const def = named ? appToolCommandSpec(named.command) : undefined;
   const held = def ? grant.appTools.filter((tool) => def.verbs.some((entry) => entry.tool === tool.name)) : [];
@@ -398,14 +427,14 @@ let running: Promise<unknown> = Promise.resolve();
  * is the whole process's, so commands run one at a time: a runtime that runs a message's calls
  * side by side would otherwise read one command's exit code on another's answer.
  */
-function runCli(cli: ReturnType<typeof appToolAxi>, argv: string[]): Promise<{ stdout: string; exitCode: number }> {
+function runCli<T>(cli: TaskAxiCli<T>, argv: string[]): Promise<{ stdout: string; exitCode: number }> {
   const run = running.then(() => runOne(cli, argv));
   running = run.catch(() => undefined);
   return run;
 }
 
-async function runOne(
-  cli: ReturnType<typeof appToolAxi>,
+async function runOne<T>(
+  cli: TaskAxiCli<T>,
   argv: string[],
 ): Promise<{ stdout: string; exitCode: number }> {
   const saved = process.exitCode;

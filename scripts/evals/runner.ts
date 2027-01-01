@@ -171,6 +171,8 @@ export type WorkspaceHost = EvalHost & {
 export const FOLLOW_UPS = 3;
 export type EvaluationModule = {
   name: string;
+  protectedRoots?: string[];
+  liveRefusal?: string;
   cases: ApprovalCase[];
   host: typeof approvalHost;
   /** Reserve enough room for full native task reads; included in the approved sheet. */
@@ -679,6 +681,7 @@ export async function runEvaluation(
   deps: Deps = {},
 ): Promise<{ sheet: Sheet; sheetHash: string; responses?: Record<string, EvalRun> }> {
   const evaluation = deps.module ?? approvalEvaluation;
+  if (options.live && evaluation.liveRefusal) throw new Error(evaluation.liveRefusal);
   let limits = evaluationLimits(evaluation);
   if (
     !Number.isSafeInteger(limits.toolResultBytes) ||
@@ -733,7 +736,7 @@ export async function runEvaluation(
     throw new Error("Evaluation cases need unique, safe artifact ids");
   const userData = resolve(options.userData ?? defaultUserDataDir());
   const release = resolve(defaultUserDataDir());
-  const protectedDirs = [release, `${release}-dev`, userData];
+  const protectedDirs = [release, `${release}-dev`, userData, ...(evaluation.protectedRoots ?? [])];
   const out = resolve(options.out);
   refuseOverlap(out, protectedDirs);
   const saved =

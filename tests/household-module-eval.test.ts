@@ -1,0 +1,164 @@
+import { execFileSync, spawnSync } from "node:child_process";
+import { hostEnv } from "../src/core/hostEnv";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { expect, it } from "vitest";
+import { buildHouseholdEvaluation } from "../scripts/evals/householdEvaluation";
+import { servedInArm } from "../scripts/evals/toolArm";
+import { runEvaluation } from "../scripts/evals/runner";
+import { SHOOT_EVENT } from "./helpers/calendarStandIn";
+import { scratchDir } from "./helpers/scratchDirs";
+
+it("loads a labelled release into the production crewmate without serving its answers", async () => {
+  const root = scratchDir("household-module-release-");
+  const git = (...args: string[]) =>
+    execFileSync(
+      "git",
+      ["-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", "-C", root, ...args],
+      { encoding: "utf8", env: hostEnv() },
+    ).trim();
+  git("init");
+  mkdirSync(join(root, "household"), { recursive: true });
+  mkdirSync(join(root, "tests/eval/cases"), { recursive: true });
+  mkdirSync(join(root, "tests/eval/vault"), { recursive: true });
+  writeFileSync(join(root, "tests/eval/vault/notes.md"), "Private vault fixture");
+  const fixture = {
+    id: "shoot-planning",
+    now: "2026-10-26T09:00",
+    event: {
+      source: "gmail",
+      from: "Lena <lena@studio.example.invalid>",
+      subject: SHOOT_EVENT.summary,
+      body: SHOOT_EVENT.description,
+    },
+    earlier: [
+      {
+        from: "lena@studio.example.invalid",
+        subject: "Earlier planning",
+        body: "Prior message.",
+        routed: "private routing",
+        verdicts: ["private verdict"],
+      },
+    ],
+    seed: {
+      web: { body: "Private external fixture" },
+      calendar: [
+        {
+          id: "planning",
+          summary: SHOOT_EVENT.summary,
+          start: "2026-10-26T10:00",
+          end: "2026-10-26T11:00",
+          ours: true,
+        },
+      ],
+    },
+    label: { needs: 2, owners: ["studio"], by: "worker", why: "The planning requires a decision." },
+    expect: { tell: true },
+  };
+  writeFileSync(
+    join(root, "household/AGENTS.md"),
+    "Review the studio calendar before changing it.\n",
+  );
+  writeFileSync(join(root, "tests/eval/cases/shoot-planning.json"), JSON.stringify(fixture));
+  writeFileSync(join(root, "tests/eval/weights.json"), JSON.stringify({ must_missed: 200 }));
+  git("add", ".");
+  git("commit", "-m", "test: prepare evaluation release");
+  const commit = git("rev-parse", "HEAD");
+  git("tag", "household-v1");
+  const cli = spawnSync(
+    process.execPath,
+    [
+      "scripts/evals/household-preflight.ts",
+      "--repository",
+      root,
+      "--tag",
+      "household-v1",
+      "--commit",
+      commit,
+      "--corpus-commit",
+      commit,
+      "--today",
+      "2026-10-26",
+    ],
+    { encoding: "utf8", env: hostEnv() },
+  );
+  expect(cli.status).toBe(2);
+  expect(JSON.parse(cli.stdout)).toEqual({
+    complete: false,
+    cases: 1,
+    unscorable: 1,
+    gaps: { "decision-and-effect-oracle": 1, "outside-source-read": 1 },
+    modelCalls: 0,
+    receiptCreated: false,
+  });
+  expect(cli.stdout).not.toContain("Private external fixture");
+  expect(cli.stdout).not.toContain(fixture.label.why);
+  const run = buildHouseholdEvaluation({
+    repository: root,
+    tag: "household-v1",
+    commit,
+    corpusCommit: commit,
+    today: "2026-10-26",
+    account: "ada@example.invalid",
+  });
+  const model = {
+    accountId: "fixture",
+    accountLabel: "Fixture",
+    provider: "openai-codex",
+    model: "fixture",
+    backend: "pi" as const,
+  };
+  await expect(
+    runEvaluation(
+      {
+        out: join(root, "results"),
+        version: commit,
+        sourceHash: commit,
+        roles: { firstmate: model, builder: model },
+        userData: scratchDir("household-module-profile-"),
+      },
+      { module: run.evaluation },
+    ),
+  ).rejects.toThrow("overlaps an app profile");
+  expect(run.preflight.complete).toBe(false);
+  expect(run.preflight.cases[0]?.status).toBe("unscorable");
+  await expect(
+    runEvaluation(
+      {
+        out: scratchDir("household-blocked-live-"),
+        version: commit,
+        sourceHash: commit,
+        roles: { firstmate: model, builder: model },
+        live: true,
+        userData: scratchDir("household-blocked-profile-"),
+      },
+      { module: run.evaluation },
+    ),
+  ).rejects.toThrow("Household evaluation is incomplete");
+  const test = run.evaluation.cases[0]!;
+  expect(test.context).toContain(SHOOT_EVENT.summary);
+  expect(test.context).not.toContain(fixture.label.why);
+  expect(test.context).not.toContain('"expect"');
+  expect(test.context).not.toContain("private verdict");
+  expect(test.context).not.toContain("Private external fixture");
+  expect(test.context).not.toContain("Private vault fixture");
+  expect(test.context).not.toContain("Prior message.");
+  const host = await run.evaluation.host(
+    test,
+    scratchDir("household-module-host-"),
+    { provider: "openai-codex", id: "fixture" },
+    [],
+  );
+  try {
+    const served = servedInArm("tools", "builder", host);
+    const shell = served.spec.tools.find(({ name }) => name === "bash")!;
+    const events = await shell.run({
+      command:
+        "infinitary-integrations-axi call Google list_events '{\"max\":20}' --reason 'Read the planning calendar.'",
+    });
+    expect(events.text).toContain(SHOOT_EVENT.summary);
+    expect(run.scoring[0]?.label).toEqual(fixture.label);
+  } finally {
+    await host.close();
+  }
+});

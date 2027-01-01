@@ -39,6 +39,20 @@ Approval permits this one run, never a merge.
 A consumed output folder refuses another run, including another dry run; use a fresh folder and obtain fresh approval instead.
 Output folders within either real app profile are refused, so use a scratch location even if your working copy happens to live under the release profile.
 
+## Household preflight
+
+`pnpm eval:household-preflight --repository DIR --tag TAG --commit FULL_COMMIT --corpus-commit FULL_COMMIT --today YYYY-MM-DD` checks the supplied household release and labelled corpus without opening a model session.
+The release tag must resolve to the supplied release commit; the corpus commit is a separate input.
+The command prints only aggregate coverage gaps and exits with status 2 while the household oracle is incomplete.
+It does not write a result or receipt.
+
+The disposable host keeps model-facing event fields separate from private labels and fixture state.
+Its Google transport rejects non-stand-in origins and redirects, and its authorization callback is restricted to the disposable loopback listener.
+It records integration attempts and before/after stand-in state; an attempt, a report-tool acknowledgement or a pre-seeded event is not proof of a completed effect or delivered notification.
+Shared-calendar ownership, the legacy thread store and its negative audit, outside-source reads, native triggers, and the decision and effect oracle still need coverage.
+The household module refuses live runs, and no preflight result is a passing labelled evaluation.
+Keep the input repository and all eventual observations outside the app working copy and app profiles.
+
 ## Standing-direction lifecycle evaluation
 
 Use `--module scripts/evals/directionLifecycle.ts` for INF-1256's direction lifecycle cases.

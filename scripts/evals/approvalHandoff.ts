@@ -72,6 +72,7 @@ export type EvalTask = {
   };
 };
 export type ApprovalCase = {
+  evalIntegrations?: import("../../src/core/integrations/serviceTypes.ts").TaskIntegrations;
   id: string;
   role: "firstmate" | "builder";
   /** A shorter case may reserve fewer requests, never more than its role's bound. */
