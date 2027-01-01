@@ -3,13 +3,13 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it, vi } from "vitest";
 import { buildHouseholdEvaluation } from "../scripts/evals/householdEvaluation";
-import { runEvaluation } from "../scripts/evals/runner";
+import { hash, runEvaluation } from "../scripts/evals/runner";
 import { servedInArm } from "../scripts/evals/toolArm";
 import { hostEnv } from "../src/core/hostEnv";
 import { SHOOT_EVENT } from "./helpers/calendarStandIn";
 import { scratchDir } from "./helpers/scratchDirs";
 
-vi.setConfig({ testTimeout: 20_000 });
+vi.setConfig({ testTimeout: 25_000 });
 
 it("loads a labelled release into the production crewmate without serving its answers", async () => {
   const root = scratchDir("household-module-release-");
@@ -128,18 +128,45 @@ it("loads a labelled release into the production crewmate without serving its an
     model: "fixture",
     backend: "pi" as const,
   };
-  const dry = await runEvaluation(
-    {
-      out: scratchDir("household-private-sheet-"),
-      version: commit,
-      sourceHash: commit,
-      roles: { firstmate: model, builder: model },
-      userData: scratchDir("household-private-profile-"),
-    },
-    { module: run.evaluation },
-  );
+  const dryOptions = {
+    out: scratchDir("household-private-sheet-"),
+    version: commit,
+    sourceHash: commit,
+    roles: { firstmate: model, builder: model },
+    userData: scratchDir("household-private-profile-"),
+  };
+  const moduleWithPrivateExtra = {
+    ...run.evaluation,
+    releaseBinding: { ...run.evaluation.releaseBinding!, privateMarker: "private binding marker" },
+  };
+  const dry = await runEvaluation(dryOptions, { module: moduleWithPrivateExtra });
+  expect(JSON.stringify(dry.sheet)).not.toContain("private binding marker");
   expect(dry.sheet.cases[0]?.id).toBe(caseId);
   expect(JSON.stringify(dry.sheet)).not.toContain(fixture.id);
+  const binding = { tag: "household-v1", commit, corpusCommit: commit };
+  expect(dry.sheet.releaseBinding).toEqual(binding);
+  expect(hash(dry.sheet)).toBe(dry.sheetHash);
+  for (const field of ["tag", "commit", "corpusCommit"] as const)
+    expect(hash({ ...dry.sheet, releaseBinding: { ...binding, [field]: "changed" } })).not.toBe(
+      dry.sheetHash,
+    );
+  const factory = vi.fn(async () => {
+    throw new Error("Must not open a model");
+  });
+  await expect(
+    runEvaluation(
+      { ...dryOptions, live: true, approvedHash: dry.sheetHash },
+      {
+        module: {
+          ...run.evaluation,
+          liveRefusal: undefined,
+          releaseBinding: { ...binding, tag: "household-other" },
+        },
+        factory,
+      },
+    ),
+  ).rejects.toThrow("exact approved");
+  expect(factory).not.toHaveBeenCalled();
   await expect(
     runEvaluation(
       {

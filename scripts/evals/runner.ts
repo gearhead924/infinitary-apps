@@ -111,12 +111,15 @@ export const LIMITS: Limits = {
   providerReruns: 2,
   toolResultBytes: 16_384,
 };
+export type ReleaseBinding = { tag: string; commit: string; corpusCommit: string };
+
 export type Sheet = {
   runId: string;
   outputDirectory: string;
   version: string;
   sourceHash: string;
   module: string;
+  releaseBinding?: ReleaseBinding;
   /** How the evaluated crewmates reach the app's tools (docs/account-evaluation.md, "Tools or commands"). */
   arm: ToolArm;
   roles: Record<Role, AccountModel>;
@@ -171,6 +174,7 @@ export type WorkspaceHost = EvalHost & {
 export const FOLLOW_UPS = 3;
 export type EvaluationModule = {
   name: string;
+  releaseBinding?: ReleaseBinding;
   protectedRoots?: string[];
   liveRefusal?: string;
   cases: ApprovalCase[];
@@ -806,6 +810,15 @@ export async function runEvaluation(
     version: options.version,
     sourceHash: options.sourceHash,
     module: evaluation.name,
+    ...(evaluation.releaseBinding
+      ? {
+          releaseBinding: {
+            tag: evaluation.releaseBinding.tag,
+            commit: evaluation.releaseBinding.commit,
+            corpusCommit: evaluation.releaseBinding.corpusCommit,
+          },
+        }
+      : {}),
     arm: options.arm ?? "tools",
     roles: options.roles,
     limits,

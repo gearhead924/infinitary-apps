@@ -158,6 +158,7 @@ export function buildHouseholdEvaluation(options: {
   });
   const evaluation: EvaluationModule = {
     name: "household",
+    releaseBinding: { tag: input.tag, commit: input.commit, corpusCommit: input.corpusCommit },
     liveRefusal: "Household evaluation is incomplete; no live run or passing receipt is available",
     protectedRoots: [fileURLToPath(new URL("../..", import.meta.url)), options.repository],
     cases,
