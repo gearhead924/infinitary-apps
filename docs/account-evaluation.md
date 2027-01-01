@@ -50,6 +50,7 @@ The disposable host keeps model-facing event fields separate from private labels
 Its Google transport rejects non-stand-in origins and redirects, and its authorization callback is restricted to the disposable loopback listener.
 It records integration attempts and before/after stand-in state; an attempt, a report-tool acknowledgement or a pre-seeded event is not proof of a completed effect or delivered notification.
 A private calendar-facet comparison checks supported expectations against verified effects only when the initial calendar matches the case; it is not a case score.
+Mail evidence likewise distinguishes completed stand-in drafts and sends from held or unmatched calls; it does not decide whether a message satisfies a notification.
 Tagged release tools, calendar provenance and destination, the legacy thread store and its negative audit, outside-source reads, native triggers, and the decision and effect oracle still need coverage.
 Calendar journal checks compare closed, unambiguous operations with their observed state changes; they are not case scores or proof of delivery.
 The household module refuses live runs, and no preflight result is a passing labelled evaluation.
