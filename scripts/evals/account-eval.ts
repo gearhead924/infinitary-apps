@@ -79,6 +79,7 @@ Review responses.json independently, then use approval-handoff.ts --responses.`)
       ? (await runner.import<{ evaluation: Eval.EvaluationModule }>(resolve(values.module)))
           .evaluation
       : undefined;
+    if (values.live && evaluation?.liveRefusal) throw new Error(evaluation.liveRefusal);
     const result = await module.runEvaluation(
       {
         out: resolve(values.out),

@@ -46,6 +46,10 @@ The release tag must resolve to the supplied release commit; the corpus commit i
 The command prints only aggregate coverage gaps and exits with status 2 while the household oracle is incomplete.
 It does not write a result or receipt.
 
+For a no-model run sheet, select `--module scripts/evals/household.ts` with `pnpm eval:accounts` and set `INFINITARY_HOUSEHOLD_REPOSITORY`, `INFINITARY_HOUSEHOLD_RELEASE_TAG`, `INFINITARY_HOUSEHOLD_RELEASE_COMMIT`, `INFINITARY_HOUSEHOLD_CORPUS_COMMIT`, `INFINITARY_HOUSEHOLD_TODAY` and `INFINITARY_HOUSEHOLD_ACCOUNT`.
+The account address is a disposable `example.invalid` address, not a connected Google account; the account-evaluation model and output options still apply.
+The module and input repository must be separate from the output directory, and a live run is refused until the oracle is complete.
+
 The disposable host keeps model-facing event fields separate from private labels and fixture state.
 Household run sheets use opaque case identifiers; the corpus identifiers stay in the private scoring mapping.
 The approval sheet binds the verified release tag, release commit and corpus commit into its hash.
