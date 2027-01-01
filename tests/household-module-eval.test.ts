@@ -157,6 +157,32 @@ it("loads a labelled release into the production crewmate without serving its an
   expect(JSON.stringify(dry.sheet)).not.toContain(fixture.id);
   const binding = { tag: "household-v1", commit, corpusCommit: commit };
   expect(dry.sheet.releaseBinding).toEqual(binding);
+  const env = {
+    INFINITARY_HOUSEHOLD_REPOSITORY: root,
+    INFINITARY_HOUSEHOLD_RELEASE_TAG: binding.tag,
+    INFINITARY_HOUSEHOLD_RELEASE_COMMIT: binding.commit,
+    INFINITARY_HOUSEHOLD_CORPUS_COMMIT: binding.corpusCommit,
+    INFINITARY_HOUSEHOLD_TODAY: "2026-10-26",
+    INFINITARY_HOUSEHOLD_ACCOUNT: "ada@example.invalid",
+  };
+  try {
+    for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value);
+    const loaded = await import("../scripts/evals/household");
+    expect(loaded.evaluation?.releaseBinding).toEqual(binding);
+    expect(loaded.evaluation?.cases[0]?.id).toBe(caseId);
+    expect(loaded.evaluation?.liveRefusal).toContain("incomplete");
+    expect(JSON.stringify(loaded.evaluation?.cases)).not.toContain(fixture.label.why);
+    const { householdEvaluationFromEnv } = await import("../scripts/evals/householdEvaluation");
+    for (const key of Object.keys(env)) {
+      const incomplete: Record<string, string | undefined> = { ...env };
+      delete incomplete[key];
+      expect(() => householdEvaluationFromEnv(incomplete)).toThrow(
+        "Missing household evaluation input",
+      );
+    }
+  } finally {
+    vi.unstubAllEnvs();
+  }
   expect(hash(dry.sheet)).toBe(dry.sheetHash);
   for (const field of ["tag", "commit", "corpusCommit"] as const)
     expect(hash({ ...dry.sheet, releaseBinding: { ...binding, [field]: "changed" } })).not.toBe(

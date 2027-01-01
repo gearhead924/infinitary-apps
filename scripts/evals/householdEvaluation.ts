@@ -268,3 +268,22 @@ export function buildHouseholdEvaluation(options: {
     release: { tag: input.tag, commit: input.commit, corpusCommit: input.corpusCommit },
   };
 }
+
+export function householdEvaluationFromEnv(
+  env: Readonly<Record<string, string | undefined>>,
+): EvaluationModule {
+  const required = (name: string) => {
+    const value = env[name];
+    if (typeof value !== "string" || !value.trim())
+      throw new Error("Missing household evaluation input");
+    return value;
+  };
+  return buildHouseholdEvaluation({
+    repository: required("INFINITARY_HOUSEHOLD_REPOSITORY"),
+    tag: required("INFINITARY_HOUSEHOLD_RELEASE_TAG"),
+    commit: required("INFINITARY_HOUSEHOLD_RELEASE_COMMIT"),
+    corpusCommit: required("INFINITARY_HOUSEHOLD_CORPUS_COMMIT"),
+    today: required("INFINITARY_HOUSEHOLD_TODAY"),
+    account: required("INFINITARY_HOUSEHOLD_ACCOUNT"),
+  }).evaluation;
+}
