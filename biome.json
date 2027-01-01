@@ -922,6 +922,7 @@
         "!tests/window-loads-no-core.test.ts",
         "!tests/frame-lib.test.ts",
         "!tests/dev-starter.test.ts",
+        "!tests/household-google-eval.test.ts",
         "!tests/household-module-eval.test.ts",
         "!tests/household-release-eval.test.ts",
         "!tests/antigravity-crew-eval.test.ts",
