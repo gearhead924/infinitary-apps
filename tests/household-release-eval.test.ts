@@ -15,7 +15,8 @@ it("binds household rules to the named tag and keeps the corpus at its own commi
       { encoding: "utf8" },
     ).trim();
   git("init");
-  mkdirSync(join(root, "household"), { recursive: true });
+  mkdirSync(join(root, "household/tools"), { recursive: true });
+  writeFileSync(join(root, "household/tools/status"), "fixture tool\n");
   mkdirSync(join(root, "tests/eval/cases"), { recursive: true });
   mkdirSync(join(root, "tests/eval/vault"), { recursive: true });
   const fixture = {
@@ -42,6 +43,7 @@ it("binds household rules to the named tag and keeps the corpus at its own commi
 
   const input = readHouseholdRelease(root, "household-v1", release, corpus);
   expect(input.rules).toBe("Ask before changing the studio calendar.\n");
+  expect(input.tools).toEqual(["household/tools/status"]);
   expect(input.cases).toEqual([fixture]);
   expect(input.vault["studio.md"]).toBe(SHOOT_EVENT.description);
   expect(() => readHouseholdRelease(root, "household-v1", corpus, corpus)).toThrow("does not name");

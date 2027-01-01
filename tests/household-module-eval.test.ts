@@ -9,7 +9,7 @@ import { hostEnv } from "../src/core/hostEnv";
 import { SHOOT_EVENT } from "./helpers/calendarStandIn";
 import { scratchDir } from "./helpers/scratchDirs";
 
-vi.setConfig({ testTimeout: 10_000 });
+vi.setConfig({ testTimeout: 15_000 });
 
 it("loads a labelled release into the production crewmate without serving its answers", async () => {
   const root = scratchDir("household-module-release-");
@@ -162,6 +162,8 @@ it("loads a labelled release into the production crewmate without serving its an
   } finally {
     await host.close();
   }
+  mkdirSync(join(root, "household/tools"), { recursive: true });
+  writeFileSync(join(root, "household/tools/status"), "fixture tool\n");
   const namedFixture = {
     ...fixture,
     seed: { ...fixture.seed, calendar: [{ ...fixture.seed.calendar[0], cal: "family-calendar" }] },
@@ -180,6 +182,26 @@ it("loads a labelled release into the production crewmate without serving its an
     account: "ada@example.invalid",
   });
   expect(named.preflight.cases[0]?.gaps).toContain("calendar-ownership");
+  expect(named.preflight.cases[0]?.gaps).toContain("release-tools");
+  const namedCli = spawnSync(
+    process.execPath,
+    [
+      "scripts/evals/household-preflight.ts",
+      "--repository",
+      root,
+      "--tag",
+      "household-v2",
+      "--commit",
+      namedCommit,
+      "--corpus-commit",
+      namedCommit,
+      "--today",
+      "2026-10-26",
+    ],
+    { encoding: "utf8", env: hostEnv() },
+  );
+  expect(namedCli.status).toBe(2);
+  expect(JSON.parse(namedCli.stdout).gaps["release-tools"]).toBe(1);
   let namedHost: Awaited<ReturnType<typeof named.evaluation.host>> | undefined;
   try {
     namedHost = await named.evaluation.host(
