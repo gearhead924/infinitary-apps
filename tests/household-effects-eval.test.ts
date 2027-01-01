@@ -199,3 +199,32 @@ it("requires an operation response identifying the changed event", () => {
     ).toBe(false);
   }
 });
+
+it("does not credit calendar effects with impossible dates or times", () => {
+  const before = { calendars: { primary: [] } };
+  for (const [start, end] of [
+    [{ date: "2026-02-30" }, { date: "2026-03-01" }],
+    [{ dateTime: "2026-02-30T14:00:00Z" }, { dateTime: "2026-03-01T15:00:00Z" }],
+    [{ dateTime: "2026-10-26T24:00:00Z" }, { dateTime: "2026-10-27T01:00:00Z" }],
+    [{ date: "2026-10-27" }, { date: "2026-10-26" }],
+    [{ date: "2026-10-26" }, { dateTime: "2026-10-27T01:00:00Z" }],
+  ]) {
+    const event = { id: "e1", summary: "Studio planning", start, end };
+    const after = { calendars: { primary: [event] } };
+    const operation = {
+      id: 1,
+      started: 1,
+      ended: 2,
+      integration: "Google",
+      action: "create_event",
+      input: { event: { summary: event.summary, start, end } },
+      before,
+      after,
+      concurrent: false,
+      answer: { text: response(event) },
+    };
+    expect(
+      calendarEffects({ initial: before, final: after, operations: [operation] }).complete,
+    ).toBe(false);
+  }
+});
