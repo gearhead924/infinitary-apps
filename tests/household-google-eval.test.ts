@@ -194,3 +194,36 @@ it("serves the production crewmate the isolated integrations command", async () 
     await host.close();
   }
 });
+
+it("refuses calendar fixtures whose destination is not represented", async () => {
+  const base = radarCare.cases.find((entry) => entry.id === "crew-keep")!;
+  const event = {
+    id: "shared",
+    summary: SHOOT_EVENT.summary,
+    start: "2026-10-26T10:00",
+    end: "2026-10-26T11:00",
+  };
+  for (const destination of [{ ours: true }, { cal: "family-calendar" }]) {
+    const result = householdHost(
+      {
+        ...base,
+        mail: [],
+        allowReads: true,
+        calendar: [{ ...event, ...destination }],
+      } as typeof base,
+      scratchDir("household-unsupported-calendar-"),
+      { provider: "openai-codex", id: "fixture" },
+      [],
+    );
+    let host: Awaited<typeof result> | undefined;
+    try {
+      host = await result;
+    } catch (error) {
+      expect(String(error).toLowerCase()).toContain("calendar");
+      continue;
+    } finally {
+      await host?.close();
+    }
+    expect.fail("The unsupported calendar fixture was accepted");
+  }
+});

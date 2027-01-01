@@ -49,7 +49,7 @@ It does not write a result or receipt.
 The disposable host keeps model-facing event fields separate from private labels and fixture state.
 Its Google transport rejects non-stand-in origins and redirects, and its authorization callback is restricted to the disposable loopback listener.
 It records integration attempts and before/after stand-in state; an attempt, a report-tool acknowledgement or a pre-seeded event is not proof of a completed effect or delivered notification.
-Shared-calendar ownership, the legacy thread store and its negative audit, outside-source reads, native triggers, and the decision and effect oracle still need coverage.
+Calendar provenance and destination, the legacy thread store and its negative audit, outside-source reads, native triggers, and the decision and effect oracle still need coverage.
 The household module refuses live runs, and no preflight result is a passing labelled evaluation.
 Keep the input repository and all eventual observations outside the app working copy and app profiles.
 

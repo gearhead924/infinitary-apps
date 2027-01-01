@@ -94,3 +94,23 @@ it("keeps labelled expectations out of the crewmate's case input", () => {
   ]);
   expect(() => prepareHouseholdCases([fixture, fixture], "2026-11-03")).toThrow("unique safe ID");
 });
+
+it("flags seeded calendar identities the host cannot reproduce", () => {
+  const make = (calendar: unknown[]) =>
+    prepareHouseholdCases(
+      [
+        {
+          id: "fixture",
+          now: "2026-10-26T09:00",
+          event: { source: "gmail" },
+          label: { needs: 0, owners: [] },
+          expect: {},
+          seed: { calendar },
+        },
+      ],
+      "2026-10-26",
+    );
+  for (const event of [{ ours: true }, { cal: "family-calendar" }]) {
+    expect(householdPreflight(make([event])).cases[0]?.gaps).toContain("calendar-ownership");
+  }
+});

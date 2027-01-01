@@ -38,7 +38,8 @@ function calendars(value: unknown): NonNullable<HouseholdCase["calendar"]> {
       typeof row.start !== "string" ||
       typeof row.end !== "string" ||
       (row.all_day !== undefined && typeof row.all_day !== "boolean") ||
-      (row.ours !== undefined && typeof row.ours !== "boolean")
+      (row.ours !== undefined && typeof row.ours !== "boolean") ||
+      (row.cal !== undefined && typeof row.cal !== "string")
     )
       throw new Error("Invalid calendar fixture");
     return {
@@ -48,6 +49,7 @@ function calendars(value: unknown): NonNullable<HouseholdCase["calendar"]> {
       end: row.end,
       ...(row.all_day ? { all_day: true } : {}),
       ...(row.ours !== undefined ? { ours: row.ours } : {}),
+      ...(row.cal !== undefined ? { cal: row.cal } : {}),
     };
   });
 }
