@@ -1,5 +1,14 @@
 import { expect, it } from "vitest";
 import { calendarEffects } from "../scripts/evals/householdCalendarEffects";
+import { fencedAnswer, GOOGLE_DATA_FENCE } from "../src/shared/outsideData";
+
+function response(value: unknown): string {
+  return fencedAnswer(JSON.stringify(value), {
+    label: GOOGLE_DATA_FENCE,
+    value: "0123456789abcdef",
+    at: 0,
+  });
+}
 
 it("recognizes only isolated completed calendar mutations", () => {
   const event = {
@@ -20,7 +29,7 @@ it("recognizes only isolated completed calendar mutations", () => {
     input,
     before,
     after,
-    answer: { text: "ok" },
+    answer: { text: response(event) },
     concurrent: false,
   };
   const journal = { initial: before, final: after, operations: [op] };
@@ -61,6 +70,7 @@ it("recognizes only isolated completed calendar mutations", () => {
     input: { id: "e1", changes: { start: moved.start, end: moved.end } },
     before: after,
     after: updated,
+    answer: { text: response(moved) },
   };
   expect(calendarEffects({ initial: after, final: updated, operations: [update] })).toMatchObject({
     complete: true,
@@ -96,7 +106,7 @@ it("does not credit unexpected event changes or timezone-free times", () => {
     input: { event: request },
     before: empty,
     after,
-    answer: { text: "ok" },
+    answer: { text: response(event) },
     concurrent: false,
   };
   expect(calendarEffects({ initial: empty, final: after, operations: [op] }).complete).toBe(false);
@@ -110,7 +120,14 @@ it("does not credit unexpected event changes or timezone-free times", () => {
     calendarEffects({
       initial: empty,
       final: localAfter,
-      operations: [{ ...op, input: { event: localRequest }, after: localAfter }],
+      operations: [
+        {
+          ...op,
+          input: { event: localRequest },
+          after: localAfter,
+          answer: { text: response(localAfter.calendars.primary[0]) },
+        },
+      ],
     }).complete,
   ).toBe(false);
   const existing = { ...request, id: "e1" };
@@ -133,8 +150,52 @@ it("does not credit unexpected event changes or timezone-free times", () => {
           before: beforeUpdate,
           after: afterUpdate,
           input: { id: "e1", changes: { start: changed.start, end: changed.end } },
+          answer: { text: response(changed) },
         },
       ],
     }).complete,
   ).toBe(false);
+});
+
+it("requires an operation response identifying the changed event", () => {
+  const event = {
+    id: "e1",
+    summary: "Studio planning",
+    start: { dateTime: "2026-10-26T14:00:00Z" },
+    end: { dateTime: "2026-10-26T15:00:00Z" },
+  };
+  const before = { calendars: { primary: [] } };
+  const after = { calendars: { primary: [event] } };
+  const input = { event: { summary: event.summary, start: event.start, end: event.end } };
+  const operation = {
+    id: 1,
+    started: 1,
+    ended: 2,
+    integration: "Google",
+    action: "create_event",
+    input,
+    before,
+    after,
+    concurrent: false,
+    answer: { text: response(event) },
+  };
+  expect(calendarEffects({ initial: before, final: after, operations: [operation] }).complete).toBe(
+    true,
+  );
+  for (const text of [
+    "ok",
+    response({}),
+    response({ ...event, id: "wrong" }),
+    response({ ...event, summary: "wrong" }),
+    response({ ...event, status: "cancelled" }),
+    response(event).replace("[[/google-data", "[[/missing"),
+  ]) {
+    expect(
+      calendarEffects({
+        initial: before,
+        final: after,
+        operations: [{ ...operation, answer: { text } }],
+      }).complete,
+    ).toBe(false);
+  }
 });
