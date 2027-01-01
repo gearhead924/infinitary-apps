@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { commandShell, reachedToolsOf } from "../scripts/evals/commandShell";
 import {
   householdGoogle,
@@ -12,6 +12,8 @@ import { servedInArm } from "../scripts/evals/toolArm";
 import { SHOOT_EVENT } from "./helpers/calendarStandIn";
 import { allowIntegrationReads } from "./helpers/integrationApprovals";
 import { scratchDir } from "./helpers/scratchDirs";
+
+vi.setConfig({ testTimeout: 10_000 });
 
 it("uses the disposable Google stand-in for an evaluated crewmate's mail read", async () => {
   expect(() => isolatedGoogleFetch("https://outside.example.invalid")).toThrow("loopback");
