@@ -9,7 +9,7 @@ import { hostEnv } from "../src/core/hostEnv";
 import { SHOOT_EVENT } from "./helpers/calendarStandIn";
 import { scratchDir } from "./helpers/scratchDirs";
 
-vi.setConfig({ testTimeout: 15_000 });
+vi.setConfig({ testTimeout: 20_000 });
 
 it("loads a labelled release into the production crewmate without serving its answers", async () => {
   const root = scratchDir("household-module-release-");
@@ -110,9 +110,14 @@ it("loads a labelled release into the production crewmate without serving its an
     today: "2026-10-26",
     account: "ada@example.invalid",
   });
+  const caseId = run.evaluation.cases[0]!.id;
+  expect(caseId).not.toBe(fixture.id);
+  expect(JSON.stringify(run.evaluation.cases)).not.toContain(fixture.id);
+  expect(run.scoring[0]).toMatchObject({ id: caseId, sourceId: fixture.id });
+  expect(run.preflight.cases[0]?.id).toBe(caseId);
   const empty = { calendars: { primary: [] } };
   const noWrites = { initial: empty, final: empty, operations: [] };
-  expect(run.compareCalendar(fixture.id, noWrites)).toEqual({ status: "unscorable" });
+  expect(run.compareCalendar(caseId, noWrites)).toEqual({ status: "unscorable" });
   expect(run.compareCalendar("unknown", noWrites)).toEqual({ status: "unscorable" });
   expect(JSON.stringify(run.evaluation.cases)).not.toContain("private calendar assertion");
   expect(JSON.stringify(run.evaluation.cases)).not.toContain('"draft":false');
@@ -123,6 +128,18 @@ it("loads a labelled release into the production crewmate without serving its an
     model: "fixture",
     backend: "pi" as const,
   };
+  const dry = await runEvaluation(
+    {
+      out: scratchDir("household-private-sheet-"),
+      version: commit,
+      sourceHash: commit,
+      roles: { firstmate: model, builder: model },
+      userData: scratchDir("household-private-profile-"),
+    },
+    { module: run.evaluation },
+  );
+  expect(dry.sheet.cases[0]?.id).toBe(caseId);
+  expect(JSON.stringify(dry.sheet)).not.toContain(fixture.id);
   await expect(
     runEvaluation(
       {
@@ -177,20 +194,21 @@ it("loads a labelled release into the production crewmate without serving its an
     const observed = (host.state() as unknown as { google: { observation: unknown } }).google
       .observation;
     observedJournal = observed;
-    expect(run.compareMail(fixture.id, observed)).toEqual({
+    expect(run.compareMail(caseId, observed)).toEqual({
       status: "compared",
       sent: 0,
       forbiddenDrafts: 0,
     });
     expect(run.compareMail("unknown", observed)).toEqual({ status: "unscorable" });
+    expect(run.compareMail(fixture.id, observed)).toEqual({ status: "unscorable" });
     expect(
-      run.compareMail(fixture.id, {
+      run.compareMail(caseId, {
         initial: { drafts: [{}], sent: [] },
         final: { drafts: [{}], sent: [] },
         operations: [],
       }),
     ).toEqual({ status: "unscorable" });
-    expect(run.compareCalendar(fixture.id, observed)).toEqual({
+    expect(run.compareCalendar(caseId, observed)).toEqual({
       status: "compared",
       missing: 1,
       unexpected: 0,
@@ -200,7 +218,7 @@ it("loads a labelled release into the production crewmate without serving its an
     );
     wrongInitial.calendars.primary[0]!.summary = "Wrong seed";
     expect(
-      run.compareCalendar(fixture.id, {
+      run.compareCalendar(caseId, {
         initial: wrongInitial,
         final: wrongInitial,
         operations: [],
@@ -230,7 +248,7 @@ it("loads a labelled release into the production crewmate without serving its an
   });
   expect(named.preflight.cases[0]?.gaps).toContain("calendar-ownership");
   expect(named.preflight.cases[0]?.gaps).toContain("release-tools");
-  expect(named.compareMail(fixture.id, observedJournal)).toEqual({ status: "unscorable" });
+  expect(named.compareMail(caseId, observedJournal)).toEqual({ status: "unscorable" });
   const namedCli = spawnSync(
     process.execPath,
     [

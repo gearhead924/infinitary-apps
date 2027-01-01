@@ -1,4 +1,4 @@
-import type { prepareHouseholdCases } from "./householdCases.ts";
+import { householdCaseAliases, type prepareHouseholdCases } from "./householdCases.ts";
 
 type Prepared = ReturnType<typeof prepareHouseholdCases>[number];
 type Gap =
@@ -15,9 +15,10 @@ export function householdPreflight(
   cases: readonly Prepared[],
   { releaseTools = false }: { releaseTools?: boolean } = {},
 ) {
+  const aliases = householdCaseAliases(cases.map(({ id }) => id));
   return {
     complete: false as const,
-    cases: cases.map(({ id, model, fixtures, scoring }) => {
+    cases: cases.map(({ model, fixtures, scoring }, index) => {
       const seed =
         fixtures.seed && typeof fixtures.seed === "object" && !Array.isArray(fixtures.seed)
           ? (fixtures.seed as Record<string, unknown>)
@@ -45,7 +46,7 @@ export function householdPreflight(
         )
       )
         gaps.push("calendar-ownership");
-      return { id, status: "unscorable" as const, gaps };
+      return { id: aliases[index]!, status: "unscorable" as const, gaps };
     }),
   };
 }

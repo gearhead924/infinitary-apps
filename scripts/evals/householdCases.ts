@@ -20,6 +20,17 @@ function eventFields(value: JsonObject) {
   return result;
 }
 
+export function householdCaseAliases(ids: readonly string[]): string[] {
+  const taken = new Set(ids);
+  let prefix = "case-";
+  let aliases = ids.map((_, index) => `${prefix}${String(index + 1).padStart(3, "0")}`);
+  while (aliases.some((id) => taken.has(id))) {
+    prefix = `x${prefix}`;
+    aliases = ids.map((_, index) => `${prefix}${String(index + 1).padStart(3, "0")}`);
+  }
+  return aliases;
+}
+
 export function prepareHouseholdCases(cases: unknown[], today: string) {
   if (!cases.length) throw new Error("The labelled corpus is empty");
   const ids = new Set<string>();
