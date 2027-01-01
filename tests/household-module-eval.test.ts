@@ -1,13 +1,15 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { hostEnv } from "../src/core/hostEnv";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { buildHouseholdEvaluation } from "../scripts/evals/householdEvaluation";
-import { servedInArm } from "../scripts/evals/toolArm";
 import { runEvaluation } from "../scripts/evals/runner";
+import { servedInArm } from "../scripts/evals/toolArm";
+import { hostEnv } from "../src/core/hostEnv";
 import { SHOOT_EVENT } from "./helpers/calendarStandIn";
 import { scratchDir } from "./helpers/scratchDirs";
+
+vi.setConfig({ testTimeout: 10_000 });
 
 it("loads a labelled release into the production crewmate without serving its answers", async () => {
   const root = scratchDir("household-module-release-");

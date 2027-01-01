@@ -54,7 +54,6 @@ for (const file of PROBE_FILES) {
 const isolatedUnit = [
   // The evaluation host loads the Claude SDK, which changes the process environment on import.
   "tests/household-google-eval.test.ts",
-  "tests/household-module-eval.test.ts",
   // Shows a virtual machine's bridge address by mocking node:os, which a
   // shared worker may already hold through addresses.ts's other importers.
   "src/core/connection/connection.keepLinks.test.ts",

@@ -46,6 +46,7 @@ export function prepareHouseholdCases(cases: unknown[], today: string) {
     )
       throw new Error("A case is missing its event or labelled expectations");
     const shifted = shiftHouseholdCase(raw, raw.now, today);
+    if (!object(shifted.expect)) throw new Error("Invalid shifted expectations");
     if (
       shifted.earlier !== undefined &&
       (!Array.isArray(shifted.earlier) || shifted.earlier.some((entry) => !object(entry)))
