@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { householdCaseAliases, prepareHouseholdCases } from "./householdCases.ts";
-import { householdHost, type HouseholdCase } from "./householdHost.ts";
+import { householdCaseFingerprint, householdHost, type HouseholdCase } from "./householdHost.ts";
 import { readHouseholdRelease } from "./householdRelease.ts";
 import { householdPreflight } from "./householdPreflight.ts";
 import { calendarComparison } from "./householdCalendarComparison.ts";
@@ -54,6 +54,57 @@ function calendars(value: unknown): NonNullable<HouseholdCase["calendar"]> {
       ...(row.ours !== undefined ? { ours: row.ours } : {}),
       ...(row.cal !== undefined ? { cal: row.cal } : {}),
     };
+  });
+}
+
+function seededMailMatches(journal: unknown, fixture: HouseholdCase): boolean {
+  if (
+    !fixture.account ||
+    !fixture.now ||
+    !fixture.mail.length ||
+    !object(journal) ||
+    journal.caseBinding !== householdCaseFingerprint(fixture) ||
+    !object(journal.initial) ||
+    !object(journal.initial.mail) ||
+    !Array.isArray(journal.initial.drafts) ||
+    journal.initial.drafts.length ||
+    !Array.isArray(journal.initial.sent) ||
+    journal.initial.sent.length
+  )
+    return false;
+  let start: number;
+  try {
+    start = Date.parse(householdInstant(fixture.now));
+  } catch {
+    return false;
+  }
+  if (!Number.isSafeInteger(start) || start <= 0) return false;
+  const entries = Object.entries(journal.initial.mail);
+  if (entries.length !== fixture.mail.length) return false;
+  const at = (index: number) =>
+    entries.filter(([, row]) => object(row) && row.internalDate === start + index * 1000);
+  const first = at(0);
+  if (first.length !== 1) return false;
+  const thread = first[0]![0];
+  return fixture.mail.every((expected, index) => {
+    const matches = at(index);
+    if (matches.length !== 1) return false;
+    const [id, row] = matches[0]!;
+    return (
+      object(row) &&
+      /^[0-9a-f]{16}$/.test(id) &&
+      row.id === id &&
+      row.threadId === thread &&
+      row.from === expected.from &&
+      row.to === fixture.account &&
+      row.subject === expected.subject &&
+      row.text === expected.text &&
+      JSON.stringify(row.labelIds) ===
+        JSON.stringify(["UNREAD", "CATEGORY_PERSONAL", "INBOX", ...(expected.labels ?? [])]) &&
+      Object.keys(row).every((key) =>
+        ["id", "threadId", "labelIds", "from", "to", "subject", "internalDate", "text"].includes(key),
+      )
+    );
   });
 }
 
@@ -116,6 +167,7 @@ export function buildHouseholdEvaluation(options: {
     options.corpusCommit,
   );
   const prepared = prepareHouseholdCases(input.cases, options.today);
+  const releaseBinding = { tag: input.tag, commit: input.commit, corpusCommit: input.corpusCommit };
   const aliases = householdCaseAliases(prepared.map(({ id }) => id));
   const cases: HouseholdCase[] = prepared.map(({ model, fixtures }, index) => {
     if (
@@ -153,12 +205,13 @@ export function buildHouseholdEvaluation(options: {
       calendar: calendars(seed.calendar),
       now: model.now,
       account: options.account,
+      releaseBinding: { ...releaseBinding },
       allowReads: true,
     };
   });
   const evaluation: EvaluationModule = {
     name: "household",
-    releaseBinding: { tag: input.tag, commit: input.commit, corpusCommit: input.corpusCommit },
+    releaseBinding,
     liveRefusal: "Household evaluation is incomplete; no live run or passing receipt is available",
     protectedRoots: [fileURLToPath(new URL("../..", import.meta.url)), options.repository],
     cases,
@@ -181,6 +234,7 @@ export function buildHouseholdEvaluation(options: {
         preflight.cases[index]?.gaps.some(
           (gap) => gap === "release-tools" || gap === "calendar-ownership",
         ) ||
+        !seededMailMatches(journal, fixture) ||
         !seededCalendarMatches(journal, fixture)
       )
         return { status: "unscorable" as const };
@@ -194,7 +248,11 @@ export function buildHouseholdEvaluation(options: {
         !fixture?.account ||
         !scoring ||
         !object(scoring.label) ||
-        preflight.cases[index]?.gaps.includes("release-tools")
+        preflight.cases[index]?.gaps.some(
+          (gap) => gap === "release-tools" || gap === "calendar-ownership",
+        ) ||
+        !seededMailMatches(journal, fixture) ||
+        !seededCalendarMatches(journal, fixture)
       )
         return { status: "unscorable" as const };
       return mailComparison(journal, fixture.account, {

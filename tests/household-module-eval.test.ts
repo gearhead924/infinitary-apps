@@ -3,6 +3,7 @@ import { existsSync, linkSync, mkdirSync, readFileSync, symlinkSync, writeFileSy
 import { join } from "node:path";
 import { expect, it, vi } from "vitest";
 import { buildHouseholdEvaluation } from "../scripts/evals/householdEvaluation";
+import { type HouseholdCase, householdCaseFingerprint } from "../scripts/evals/householdHost";
 import { hash, runEvaluation } from "../scripts/evals/runner";
 import { servedInArm } from "../scripts/evals/toolArm";
 import { hostEnv } from "../src/core/hostEnv";
@@ -223,6 +224,19 @@ it("loads a labelled release into the production crewmate without serving its an
     ),
   ).rejects.toThrow("Household evaluation is incomplete");
   const test = run.evaluation.cases[0]!;
+  const fingerprintCase = test as HouseholdCase;
+  const caseFingerprint = householdCaseFingerprint({ ...fingerprintCase, releaseBinding: binding });
+  const unchangedIdentities: string[] = [];
+  for (const field of ["tag", "commit", "corpusCommit"] as const)
+    if (
+      householdCaseFingerprint({
+        ...fingerprintCase,
+        releaseBinding: { ...binding, [field]: "different" },
+      }) === caseFingerprint
+    )
+      unchangedIdentities.push(field);
+  expect(unchangedIdentities).toEqual([]);
+  expect(fingerprintCase.releaseBinding).toEqual(binding);
   expect(test.context).toContain(SHOOT_EVENT.summary);
   expect(test.context).not.toContain(fixture.label.why);
   expect(test.context).not.toContain('"expect"');
@@ -268,12 +282,52 @@ it("loads a labelled release into the production crewmate without serving its an
       missing: 1,
       unexpected: 0,
     });
+    const stale = structuredClone(observed) as {
+      caseBinding?: string;
+      initial: {
+        mail: Record<string, Record<string, unknown>>;
+        calendars: { primary: { summary: string }[] };
+      };
+      final: unknown;
+      operations: unknown[];
+    };
+    const rejected: string[] = [];
+    for (const field of [
+      "binding",
+      "from",
+      "to",
+      "subject",
+      "text",
+      "threadId",
+      "id",
+      "labelIds",
+      "internalDate",
+    ] as const) {
+      const changed = structuredClone(stale);
+      if (field === "binding") changed.caseBinding = "another-case";
+      else Object.values(changed.initial.mail)[0]![field] = "wrong";
+      changed.final = structuredClone(changed.initial);
+      changed.operations = [];
+      if (run.compareMail(caseId, changed).status !== "unscorable") rejected.push(`mail:${field}`);
+      if (run.compareCalendar(caseId, changed).status !== "unscorable")
+        rejected.push(`calendar:${field}`);
+    }
+    expect(rejected).toEqual([]);
     const wrongInitial = structuredClone(
       (observed as { initial: { calendars: { primary: { summary: string }[] } } }).initial,
     );
     wrongInitial.calendars.primary[0]!.summary = "Wrong seed";
     expect(
       run.compareCalendar(caseId, {
+        ...stale,
+        initial: wrongInitial,
+        final: wrongInitial,
+        operations: [],
+      }),
+    ).toEqual({ status: "unscorable" });
+    expect(
+      run.compareMail(caseId, {
+        ...stale,
         initial: wrongInitial,
         final: wrongInitial,
         operations: [],
