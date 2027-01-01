@@ -1,17 +1,17 @@
 import { expect, it } from "vitest";
+import { commandShell, reachedToolsOf } from "../scripts/evals/commandShell";
 import {
   householdGoogle,
   isolatedGoogleCallback,
   isolatedGoogleFetch,
 } from "../scripts/evals/householdGoogle";
-import { commandShell, reachedToolsOf } from "../scripts/evals/commandShell";
 import { householdHost } from "../scripts/evals/householdHost";
 import { observeHouseholdIntegrations } from "../scripts/evals/householdObservation";
 import { evaluation as radarCare } from "../scripts/evals/radarCare";
 import { servedInArm } from "../scripts/evals/toolArm";
+import { SHOOT_EVENT } from "./helpers/calendarStandIn";
 import { allowIntegrationReads } from "./helpers/integrationApprovals";
 import { scratchDir } from "./helpers/scratchDirs";
-import { SHOOT_EVENT } from "./helpers/calendarStandIn";
 
 it("uses the disposable Google stand-in for an evaluated crewmate's mail read", async () => {
   expect(() => isolatedGoogleFetch("https://outside.example.invalid")).toThrow("loopback");
