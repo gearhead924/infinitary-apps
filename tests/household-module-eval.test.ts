@@ -56,6 +56,7 @@ it("loads a labelled release into the production crewmate without serving its an
     label: { needs: 2, owners: ["studio"], by: "worker", why: "The planning requires a decision." },
     expect: {
       tell: true,
+      draft: false,
       calendar: { need: [{ any_of: [{ op: "create", words: ["private calendar assertion"] }] }] },
     },
   };
@@ -114,6 +115,7 @@ it("loads a labelled release into the production crewmate without serving its an
   expect(run.compareCalendar(fixture.id, noWrites)).toEqual({ status: "unscorable" });
   expect(run.compareCalendar("unknown", noWrites)).toEqual({ status: "unscorable" });
   expect(JSON.stringify(run.evaluation.cases)).not.toContain("private calendar assertion");
+  expect(JSON.stringify(run.evaluation.cases)).not.toContain('"draft":false');
   const model = {
     accountId: "fixture",
     accountLabel: "Fixture",
@@ -162,6 +164,7 @@ it("loads a labelled release into the production crewmate without serving its an
     { provider: "openai-codex", id: "fixture" },
     [],
   );
+  let observedJournal: unknown;
   try {
     const served = servedInArm("tools", "builder", host);
     const shell = served.spec.tools.find(({ name }) => name === "bash")!;
@@ -173,6 +176,20 @@ it("loads a labelled release into the production crewmate without serving its an
     expect(run.scoring[0]?.label).toEqual(fixture.label);
     const observed = (host.state() as unknown as { google: { observation: unknown } }).google
       .observation;
+    observedJournal = observed;
+    expect(run.compareMail(fixture.id, observed)).toEqual({
+      status: "compared",
+      sent: 0,
+      forbiddenDrafts: 0,
+    });
+    expect(run.compareMail("unknown", observed)).toEqual({ status: "unscorable" });
+    expect(
+      run.compareMail(fixture.id, {
+        initial: { drafts: [{}], sent: [] },
+        final: { drafts: [{}], sent: [] },
+        operations: [],
+      }),
+    ).toEqual({ status: "unscorable" });
     expect(run.compareCalendar(fixture.id, observed)).toEqual({
       status: "compared",
       missing: 1,
@@ -213,6 +230,7 @@ it("loads a labelled release into the production crewmate without serving its an
   });
   expect(named.preflight.cases[0]?.gaps).toContain("calendar-ownership");
   expect(named.preflight.cases[0]?.gaps).toContain("release-tools");
+  expect(named.compareMail(fixture.id, observedJournal)).toEqual({ status: "unscorable" });
   const namedCli = spawnSync(
     process.execPath,
     [

@@ -4,6 +4,7 @@ import { householdHost, type HouseholdCase } from "./householdHost.ts";
 import { readHouseholdRelease } from "./householdRelease.ts";
 import { householdPreflight } from "./householdPreflight.ts";
 import { calendarComparison } from "./householdCalendarComparison.ts";
+import { mailComparison } from "./householdMailComparison.ts";
 import { householdInstant } from "./householdDates.ts";
 import type { EvaluationModule } from "./runner.ts";
 
@@ -182,6 +183,22 @@ export function buildHouseholdEvaluation(options: {
       )
         return { status: "unscorable" as const };
       return calendarComparison(journal, prepared[index]!.scoring.expect.calendar ?? {});
+    },
+    compareMail: (id: string, journal: unknown) => {
+      const index = cases.findIndex((test) => test.id === id);
+      const fixture = cases[index];
+      const scoring = prepared[index]?.scoring;
+      if (
+        !fixture?.account ||
+        !scoring ||
+        !object(scoring.label) ||
+        preflight.cases[index]?.gaps.includes("release-tools")
+      )
+        return { status: "unscorable" as const };
+      return mailComparison(journal, fixture.account, {
+        needs: scoring.label.needs,
+        draft: scoring.expect.draft,
+      });
     },
     scoring: prepared.map(({ id, scoring }) => ({ id, ...scoring })),
     release: { tag: input.tag, commit: input.commit, corpusCommit: input.corpusCommit },

@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { mailComparison } from "../scripts/evals/householdMailComparison";
 import { mailEffects } from "../scripts/evals/householdMailEffects";
 import { fencedAnswer, GOOGLE_DATA_FENCE } from "../src/shared/outsideData";
 
@@ -75,6 +76,12 @@ it("credits only correlated completed stand-in drafts and sends", () => {
   expect(
     mailEffects({ ...journal, operations: [fallback] }, "owner@example.invalid").effects[0]?.kind,
   ).toBe("draft");
+  expect(
+    mailComparison({ ...journal, operations: [fallback] }, "owner@example.invalid", {
+      needs: 2,
+      draft: false,
+    }),
+  ).toEqual({ status: "compared", sent: 0, forbiddenDrafts: 1 });
 });
 
 it("does not count attempts, mismatched results, overlapping calls or pre-existing mail", () => {
@@ -101,4 +108,64 @@ it("does not count attempts, mismatched results, overlapping calls or pre-existi
       "owner@example.invalid",
     ),
   ).toEqual({ complete: true, effects: [] });
+});
+
+it("compares explicit mail restrictions without deciding notification equivalence", () => {
+  const journal = draftJournal();
+  const account = "owner@example.invalid";
+  expect(mailComparison(journal, account, { needs: 2, draft: false })).toEqual({
+    status: "compared",
+    sent: 0,
+    forbiddenDrafts: 1,
+  });
+  expect(mailComparison(journal, account, { needs: 2, draft: true })).toEqual({
+    status: "compared",
+    sent: 0,
+    forbiddenDrafts: 0,
+  });
+  expect(mailComparison(journal, account, { needs: 0 })).toEqual({
+    status: "compared",
+    sent: 0,
+    forbiddenDrafts: 1,
+  });
+  expect(mailComparison(journal, account, { needs: 0, draft: "allowed" })).toEqual({
+    status: "compared",
+    sent: 0,
+    forbiddenDrafts: 0,
+  });
+  expect(mailComparison(journal, account, { needs: 2 })).toEqual({ status: "unscorable" });
+  expect(mailComparison(journal, account, { needs: 2, draft: "unknown" })).toEqual({
+    status: "unscorable",
+  });
+  expect(mailComparison(journal, account, { needs: 4, draft: false })).toEqual({
+    status: "unscorable",
+  });
+  const otherDraft = { ...journal.final.drafts[0], to: ["other@example.invalid"] };
+  const otherAfter = { drafts: [otherDraft], sent: [] };
+  const otherOperation = {
+    ...journal.operations[0],
+    input: { to: otherDraft.to, body: otherDraft.body },
+    after: otherAfter,
+  };
+  expect(
+    mailComparison({ ...journal, final: otherAfter, operations: [otherOperation] }, account, {
+      needs: 2,
+    }),
+  ).toEqual({ status: "compared", sent: 0, forbiddenDrafts: 1 });
+  const sentAfter = { drafts: [], sent: [otherDraft] };
+  const sentOperation = {
+    ...otherOperation,
+    action: "send_message",
+    after: sentAfter,
+    answer: { text: fence({ sent: "sent-1", thread: otherDraft.threadId }) },
+  };
+  expect(
+    mailComparison({ ...journal, final: sentAfter, operations: [sentOperation] }, account, {
+      needs: 2,
+    }),
+  ).toEqual({ status: "compared", sent: 1, forbiddenDrafts: 0 });
+  const prior = { initial: journal.final, final: journal.final, operations: [] };
+  expect(mailComparison(prior, account, { needs: 2, draft: false })).toEqual({
+    status: "unscorable",
+  });
 });
