@@ -3,6 +3,7 @@ import { allowIntegrationReads } from "../../tests/helpers/integrationApprovals.
 import type { ApprovalCase } from "./approvalHandoff.ts";
 import { approvalHost, refuseOverlap } from "./host.ts";
 import { householdGoogle } from "./householdGoogle.ts";
+import { calendarEffects } from "./householdCalendarEffects.ts";
 import { householdInstant } from "./householdDates.ts";
 import { observeHouseholdIntegrations } from "./householdObservation.ts";
 
@@ -94,22 +95,26 @@ export const householdHost: typeof approvalHost = async (
     return {
       ...host,
       integrations,
-      state: () => ({
-        ...state(),
-        cards: host.cards.listOpen().map(({ title, body, actions }) => ({ title, body, actions })),
-        storedReports: host.tasks
-          .reportEntries(host.ids.BUILD!)
-          .map(({ eventId, at, actor, text, result }) => ({ eventId, at, actor, text, result })),
-        google: {
-          observation: observation.state(),
-          calls: world.google.calls().map(({ service, tool, args }) => ({ service, tool, args })),
-          drafts: world.google.drafts,
-          sent: world.google.sent,
-          calendars: Object.fromEntries(
-            [...world.google.calendar.calendars].map(([id, events]) => [id, [...events.values()]]),
-          ),
-        },
-      }),
+      state: () => {
+        const journal = observation.state();
+        return {
+          ...state(),
+          cards: host.cards.listOpen().map(({ title, body, actions }) => ({ title, body, actions })),
+          storedReports: host.tasks
+            .reportEntries(host.ids.BUILD!)
+            .map(({ eventId, at, actor, text, result }) => ({ eventId, at, actor, text, result })),
+          google: {
+            observation: journal,
+            calendarEvidence: calendarEffects(journal),
+            calls: world.google.calls().map(({ service, tool, args }) => ({ service, tool, args })),
+            drafts: world.google.drafts,
+            sent: world.google.sent,
+            calendars: Object.fromEntries(
+              [...world.google.calendar.calendars].map(([id, events]) => [id, [...events.values()]]),
+            ),
+          },
+        };
+      },
       close: async () => {
         try {
           await world.close();

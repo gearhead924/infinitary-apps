@@ -1,5 +1,6 @@
 import { expect, it, vi } from "vitest";
 import { commandShell, reachedToolsOf } from "../scripts/evals/commandShell";
+import { calendarEffects } from "../scripts/evals/householdCalendarEffects";
 import {
   householdGoogle,
   isolatedGoogleCallback,
@@ -80,7 +81,12 @@ it("uses the disposable Google stand-in for an evaluated crewmate's mail read", 
       "Check invalid input.",
     );
     expect(invalid.refused).toBeDefined();
-    const created = await observed.reach.call(
+    const verified = observeHouseholdIntegrations(observed.reach, () => ({
+      calendars: Object.fromEntries(
+        [...world.google.calendar.calendars].map(([key, events]) => [key, [...events.values()]]),
+      ),
+    }));
+    const created = await verified.reach.call(
       "Google",
       "create_event",
       {
@@ -95,6 +101,10 @@ it("uses the disposable Google stand-in for an evaluated crewmate's mail read", 
     );
     expect(created.refused).toBeUndefined();
     expect(created.asking).toBeUndefined();
+    expect(calendarEffects(verified.state())).toMatchObject({
+      complete: true,
+      effects: [{ kind: "create", calendar: "primary" }],
+    });
     const journal = observed.state();
     expect(journal.operations).toHaveLength(2);
     expect(journal.operations[0]?.before).toEqual(journal.operations[0]?.after);
@@ -107,6 +117,32 @@ it("uses the disposable Google stand-in for an evaluated crewmate's mail read", 
     const concurrent = observed.state().operations.slice(2);
     expect(concurrent).toHaveLength(2);
     expect(concurrent.every((operation) => operation.concurrent)).toBe(true);
+    const current = world.service.view().integrations.find((row) => row.id === google.id)!;
+    world.service.setRule(current.id, "update_event", true, current.runsRevision);
+    const createdEvent = [...world.google.calendar.calendars.get("primary")!.values()][0]!;
+    const update = observeHouseholdIntegrations(world.service.forTask("eval-case"), () => ({
+      calendars: Object.fromEntries(
+        [...world.google.calendar.calendars].map(([key, events]) => [key, [...events.values()]]),
+      ),
+    }));
+    const moved = await update.reach.call(
+      "Google",
+      "update_event",
+      {
+        id: createdEvent.id,
+        changes: {
+          start: { dateTime: "2026-10-27T14:00:00Z" },
+          end: { dateTime: "2026-10-27T15:00:00Z" },
+        },
+      },
+      undefined,
+      "Move the planning fixture.",
+    );
+    expect(moved.refused).toBeUndefined();
+    expect(calendarEffects(update.state())).toMatchObject({
+      complete: true,
+      effects: [{ kind: "update", id: createdEvent.id }],
+    });
   } finally {
     await world.close();
   }
@@ -176,7 +212,9 @@ it("serves the production crewmate the isolated integrations command", async () 
     expect(events.text).toContain("America/New_York");
     const googleState = (host.state() as Record<string, unknown>).google as {
       observation: { operations: { action: string; answer?: { refused?: string } }[] };
+      calendarEvidence: { complete: boolean; effects: unknown[] };
     };
+    expect(googleState.calendarEvidence).toEqual({ complete: true, effects: [] });
     expect(googleState.observation.operations.map(({ action }) => action)).toEqual(["list_events"]);
     expect(googleState.observation.operations[0]?.answer?.refused).toBeUndefined();
     const report = served.spec.tools.find(({ name }) => name === "report")!;
