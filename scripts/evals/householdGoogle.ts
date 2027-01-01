@@ -13,12 +13,28 @@ import {
 } from "../../tests/helpers/googleStandIn.ts";
 import { integrationKeys } from "../../tests/helpers/integrationKeys.ts";
 
+function isolatedUrl(value: string | URL, message: string): URL {
+  try {
+    return new URL(value);
+  } catch {
+    throw new Error(message);
+  }
+}
+
 export function isolatedGoogleFetch(base: string, transport: typeof fetch = fetch): typeof fetch {
-  const origin = new URL(base);
+  const origin = isolatedUrl(base, "The Google stand-in must use a loopback origin");
   if (origin.protocol !== "http:" || origin.hostname !== "127.0.0.1" || !origin.port)
     throw new Error("The Google stand-in must use a loopback origin");
   return (input, init) => {
-    const address = new URL(input instanceof Request ? input.url : input);
+    let address: URL;
+    try {
+      address = isolatedUrl(
+        input instanceof Request ? input.url : input,
+        "Non-stand-in Google request",
+      );
+    } catch {
+      return Promise.reject(new Error("Non-stand-in Google request"));
+    }
     if (address.origin !== origin.origin)
       return Promise.reject(new Error("Non-stand-in Google request"));
     return transport(input, { ...init, redirect: "error" });
@@ -26,8 +42,8 @@ export function isolatedGoogleFetch(base: string, transport: typeof fetch = fetc
 }
 
 export function isolatedGoogleCallback(location: string, expected: string): URL {
-  const callback = new URL(location);
-  const redirect = new URL(expected);
+  const callback = isolatedUrl(location, "Non-loopback authorization callback");
+  const redirect = isolatedUrl(expected, "Non-loopback authorization callback");
   if (
     redirect.protocol !== "http:" ||
     redirect.hostname !== "127.0.0.1" ||
@@ -77,7 +93,7 @@ export async function householdGoogle(
           fetch: safeFetch,
           ...setup,
           open: async (url) => {
-            const address = new URL(url);
+            const address = isolatedUrl(url, "Non-stand-in authorization URL");
             if (address.origin !== google.base) throw new Error("Non-stand-in authorization URL");
             const response = await fetch(address, { redirect: "manual" });
             const location = response.headers.get("location");

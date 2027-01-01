@@ -17,6 +17,40 @@ import { scratchDir } from "./helpers/scratchDirs";
 
 vi.setConfig({ testTimeout: 10_000 });
 
+it("does not retain malformed private URLs in isolation errors", async () => {
+  const transport = vi.fn(async () => new Response(null, { status: 204 }));
+  const onlyStandIn = isolatedGoogleFetch("http://127.0.0.1:12345", transport);
+  const cases: [string, () => unknown][] = [
+    ["origin", () => isolatedGoogleFetch("private-fixture-origin")],
+    ["request", () => onlyStandIn("private-fixture-request")],
+    [
+      "callback",
+      () => isolatedGoogleCallback("private-fixture-callback", "http://127.0.0.1:12345/callback"),
+    ],
+    [
+      "redirect",
+      () => isolatedGoogleCallback("http://127.0.0.1:12345/callback", "private-fixture-redirect"),
+    ],
+  ];
+  const leaks: string[] = [];
+  for (const [name, run] of cases) {
+    try {
+      await run();
+      leaks.push(`${name}:accepted`);
+    } catch (error) {
+      if (
+        !(error instanceof Error) ||
+        Object.getOwnPropertyNames(error).some((key) =>
+          String((error as unknown as Record<string, unknown>)[key]).includes("private-fixture"),
+        )
+      )
+        leaks.push(name);
+    }
+  }
+  expect(leaks).toEqual([]);
+  expect(transport).not.toHaveBeenCalled();
+});
+
 it("uses the disposable Google stand-in for an evaluated crewmate's mail read", async () => {
   expect(() => isolatedGoogleFetch("https://outside.example.invalid")).toThrow("loopback");
   expect(() =>
