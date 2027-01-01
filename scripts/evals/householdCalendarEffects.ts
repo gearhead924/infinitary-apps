@@ -1,3 +1,5 @@
+import { fencedSpans, GOOGLE_DATA_FENCE } from "../../src/shared/outsideData.ts";
+
 import { CALENDAR_ACTIONS } from "../../src/core/integrations/providers/google/calendar.ts";
 import { GMAIL_ACTIONS } from "../../src/core/integrations/providers/google/gmail.ts";
 import { DRIVE_ACTIONS } from "../../src/core/integrations/providers/google/drive.ts";
@@ -171,6 +173,18 @@ export function calendarEffects(journal: unknown): { complete: boolean; effects:
           (!target.before || op.input.id !== target.id || fieldsMatch(request, target.before))) ||
         !fieldsMatch(request, target.after) ||
         !object(request)
+      )
+        return incomplete();
+      const spans = fencedSpans(op.answer.text);
+      const span = spans[0];
+      if (spans.length !== 1 || span?.label !== GOOGLE_DATA_FENCE || !span.closed)
+        return incomplete();
+      const response: unknown = JSON.parse(span.words);
+      if (
+        !object(response) ||
+        response.id !== target.id ||
+        response.status !== target.after.status ||
+        !fieldsMatch(request, response)
       )
         return incomplete();
       const allowed = new Set([...Object.keys(request), "id", "status", "updated"]);
