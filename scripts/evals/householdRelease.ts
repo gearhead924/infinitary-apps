@@ -47,6 +47,9 @@ export function readHouseholdRelease(
   const rules = tree(repository, commit, "household/AGENTS.md");
   if (rules.length !== 1 || rules[0]!.path !== "household/AGENTS.md")
     throw new Error("The tagged release has no regular household rules file");
+  const tools = tree(repository, commit, "household/tools");
+  if (tools.some(({ path }) => !path.startsWith("household/tools/")))
+    throw new Error("The tagged tools must be regular files in the tools directory");
   const cases = tree(repository, corpusCommit, "tests/eval/cases");
   if (
     cases.length === 0 ||
@@ -62,6 +65,7 @@ export function readHouseholdRelease(
     commit,
     corpusCommit,
     rules: file(repository, commit, rules[0]!.path),
+    tools: tools.map(({ path }) => path),
     cases: cases.map(({ path }) => JSON.parse(file(repository, corpusCommit, path)) as unknown),
     vault: Object.fromEntries(
       vault.map(({ path }) => [

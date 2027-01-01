@@ -42,7 +42,9 @@ if (values.help) {
       values.commit,
       values["corpus-commit"],
     );
-    const result = householdPreflight(prepareHouseholdCases(input.cases, values.today));
+    const result = householdPreflight(prepareHouseholdCases(input.cases, values.today), {
+      releaseTools: input.tools.length > 0,
+    });
     const gaps: Record<string, number> = {};
     for (const row of result.cases) for (const gap of row.gaps) gaps[gap] = (gaps[gap] ?? 0) + 1;
     console.log(

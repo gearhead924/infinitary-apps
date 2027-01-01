@@ -3,6 +3,7 @@ import type { prepareHouseholdCases } from "./householdCases.ts";
 type Prepared = ReturnType<typeof prepareHouseholdCases>[number];
 type Gap =
   | "decision-and-effect-oracle"
+  | "release-tools"
   | "thread-store"
   | "thread-negative-audit"
   | "outside-source-read"
@@ -10,7 +11,10 @@ type Gap =
   | "calendar-write-evidence"
   | "native-trigger";
 
-export function householdPreflight(cases: readonly Prepared[]) {
+export function householdPreflight(
+  cases: readonly Prepared[],
+  { releaseTools = false }: { releaseTools?: boolean } = {},
+) {
   return {
     complete: false as const,
     cases: cases.map(({ id, model, fixtures, scoring }) => {
@@ -19,6 +23,7 @@ export function householdPreflight(cases: readonly Prepared[]) {
           ? (fixtures.seed as Record<string, unknown>)
           : {};
       const gaps: Gap[] = ["decision-and-effect-oracle"];
+      if (releaseTools) gaps.push("release-tools");
       const thread = scoring.expect.thread;
       if (typeof thread === "string" && thread !== "none") gaps.push("thread-store");
       if (thread === "none") gaps.push("thread-negative-audit");

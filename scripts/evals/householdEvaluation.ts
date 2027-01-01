@@ -124,7 +124,7 @@ export function buildHouseholdEvaluation(options: {
   };
   return {
     evaluation,
-    preflight: householdPreflight(prepared),
+    preflight: householdPreflight(prepared, { releaseTools: input.tools.length > 0 }),
     scoring: prepared.map(({ id, scoring }) => ({ id, ...scoring })),
     release: { tag: input.tag, commit: input.commit, corpusCommit: input.corpusCommit },
   };

@@ -44,6 +44,9 @@ it("keeps labelled expectations out of the crewmate's case input", () => {
     ],
   });
   expect(prepared?.scoring).toEqual({ label: fixture.label, expect: fixture.expect });
+  expect(householdPreflight([prepared!], { releaseTools: true }).cases[0]?.gaps).toContain(
+    "release-tools",
+  );
   const diagnostics = householdPreflight(
     prepareHouseholdCases(
       [
