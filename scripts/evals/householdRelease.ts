@@ -8,12 +8,16 @@ const MAX_FILE = 1024 * 1024;
 type TreeEntry = { mode: string; path: string };
 
 function git(repository: string, args: string[], maxBuffer = MAX_FILE): string {
-  return execFileSync("git", ["-C", repository, ...args], {
-    encoding: "utf8",
-    env: hostEnv(),
-    maxBuffer,
-    stdio: ["ignore", "pipe", "pipe"],
-  });
+  try {
+    return execFileSync("git", ["-C", repository, ...args], {
+      encoding: "utf8",
+      env: hostEnv(),
+      maxBuffer,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+  } catch {
+    throw new Error("Could not read the named evaluation release or corpus");
+  }
 }
 
 function tree(repository: string, commit: string, path: string): TreeEntry[] {
@@ -30,6 +34,15 @@ function tree(repository: string, commit: string, path: string): TreeEntry[] {
 
 function file(repository: string, commit: string, path: string): string {
   return git(repository, ["show", `${commit}:${path}`]);
+}
+
+function jsonFile(repository: string, commit: string, path: string): unknown {
+  const contents = file(repository, commit, path);
+  try {
+    return JSON.parse(contents) as unknown;
+  } catch {
+    throw new Error("Evaluation input is not valid JSON");
+  }
 }
 
 export function readHouseholdRelease(
@@ -66,13 +79,13 @@ export function readHouseholdRelease(
     corpusCommit,
     rules: file(repository, commit, rules[0]!.path),
     tools: tools.map(({ path }) => path),
-    cases: cases.map(({ path }) => JSON.parse(file(repository, corpusCommit, path)) as unknown),
+    cases: cases.map(({ path }) => jsonFile(repository, corpusCommit, path)),
     vault: Object.fromEntries(
       vault.map(({ path }) => [
         path.slice("tests/eval/vault/".length),
         file(repository, corpusCommit, path),
       ]),
     ),
-    weights: JSON.parse(file(repository, corpusCommit, weights[0]!.path)) as unknown,
+    weights: jsonFile(repository, corpusCommit, weights[0]!.path),
   };
 }

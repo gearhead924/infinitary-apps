@@ -48,4 +48,34 @@ it("binds household rules to the named tag and keeps the corpus at its own commi
   expect(input.vault["studio.md"]).toBe(SHOOT_EVENT.description);
   expect(() => readHouseholdRelease(root, "household-v1", corpus, corpus)).toThrow("does not name");
   expect(() => readHouseholdRelease(root, "", release, corpus)).toThrow("release tag");
+
+  const message = (run: () => unknown) => {
+    try {
+      run();
+      return undefined;
+    } catch (error) {
+      return String(error);
+    }
+  };
+  const leaks: string[] = [];
+  const missingTag = message(() =>
+    readHouseholdRelease(root, "private-fixture-tag", release, corpus),
+  );
+  if (!missingTag || missingTag.includes("private-fixture-tag")) leaks.push("git failure");
+  writeFileSync(join(root, "tests/eval/cases/shoot-planning.json"), "private-case-value");
+  git("add", "tests/eval/cases/shoot-planning.json");
+  git("commit", "-m", "test: malformed case");
+  const badCase = git("rev-parse", "HEAD");
+  const caseError = message(() => readHouseholdRelease(root, "household-v1", release, badCase));
+  if (!caseError || caseError.toLowerCase().includes("private")) leaks.push("case JSON");
+  writeFileSync(join(root, "tests/eval/cases/shoot-planning.json"), JSON.stringify(fixture));
+  writeFileSync(join(root, "tests/eval/weights.json"), "private-weight-value");
+  git("add", "tests/eval/cases/shoot-planning.json", "tests/eval/weights.json");
+  git("commit", "-m", "test: malformed weights");
+  const badWeights = git("rev-parse", "HEAD");
+  const weightsError = message(() =>
+    readHouseholdRelease(root, "household-v1", release, badWeights),
+  );
+  if (!weightsError || weightsError.toLowerCase().includes("private")) leaks.push("weights JSON");
+  expect(leaks).toEqual([]);
 });
