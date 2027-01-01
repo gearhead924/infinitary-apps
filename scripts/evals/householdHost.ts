@@ -16,6 +16,7 @@ export type HouseholdCase = ApprovalCase & {
     end: string;
     all_day?: boolean;
     ours?: boolean;
+    cal?: string;
   }[];
   now?: string;
   allowReads: boolean;
@@ -30,8 +31,8 @@ export const householdHost: typeof approvalHost = async (
 ) => {
   refuseOverlap(dir, protectedDirs);
   const fixture = test as HouseholdCase;
-  if (fixture.calendar?.some((event) => event.ours === false))
-    throw new Error("Shared calendar ownership is not supported by the evaluation host");
+  if (fixture.calendar?.some((event) => event.ours !== undefined || event.cal !== undefined))
+    throw new Error("Shared calendar ownership or explicit calendar destination is not supported by the evaluation host");
   const world = await householdGoogle(dir, fixture.account);
   try {
     if (fixture.now) world.google.knobs.now = () => Date.parse(householdInstant(fixture.now!));

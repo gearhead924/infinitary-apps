@@ -35,7 +35,9 @@ export function householdPreflight(cases: readonly Prepared[]) {
         gaps.push("calendar-write-evidence");
       if (
         Array.isArray(seed.calendar) &&
-        seed.calendar.some((event) => event && typeof event === "object" && event.ours === false)
+        seed.calendar.some(
+          (event) => event && typeof event === "object" && (event.ours !== undefined || event.cal !== undefined),
+        )
       )
         gaps.push("calendar-ownership");
       return { id, status: "unscorable" as const, gaps };

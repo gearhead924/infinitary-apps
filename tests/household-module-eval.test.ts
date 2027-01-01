@@ -50,7 +50,6 @@ it("loads a labelled release into the production crewmate without serving its an
           summary: SHOOT_EVENT.summary,
           start: "2026-10-26T10:00",
           end: "2026-10-26T11:00",
-          ours: true,
         },
       ],
     },
@@ -163,4 +162,36 @@ it("loads a labelled release into the production crewmate without serving its an
   } finally {
     await host.close();
   }
+  const namedFixture = {
+    ...fixture,
+    seed: { ...fixture.seed, calendar: [{ ...fixture.seed.calendar[0], cal: "family-calendar" }] },
+  };
+  writeFileSync(join(root, "tests/eval/cases/shoot-planning.json"), JSON.stringify(namedFixture));
+  git("add", ".");
+  git("commit", "-m", "test: prepare named calendar fixture");
+  const namedCommit = git("rev-parse", "HEAD");
+  git("tag", "household-v2");
+  const named = buildHouseholdEvaluation({
+    repository: root,
+    tag: "household-v2",
+    commit: namedCommit,
+    corpusCommit: namedCommit,
+    today: "2026-10-26",
+    account: "ada@example.invalid",
+  });
+  expect(named.preflight.cases[0]?.gaps).toContain("calendar-ownership");
+  let namedHost: Awaited<ReturnType<typeof named.evaluation.host>> | undefined;
+  try {
+    namedHost = await named.evaluation.host(
+      named.evaluation.cases[0]!,
+      scratchDir("household-named-calendar-"),
+      { provider: "openai-codex", id: "fixture" },
+      [],
+    );
+  } catch (error) {
+    expect(String(error)).toContain("calendar destination");
+  } finally {
+    await namedHost?.close();
+  }
+  expect(namedHost).toBeUndefined();
 });
