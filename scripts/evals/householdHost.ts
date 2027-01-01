@@ -7,6 +7,7 @@ import { calendarEffects } from "./householdCalendarEffects.ts";
 import { mailEffects } from "./householdMailEffects.ts";
 import { householdInstant } from "./householdDates.ts";
 import { observeHouseholdIntegrations } from "./householdObservation.ts";
+import type { ReleaseBinding } from "./runner.ts";
 
 export type HouseholdCase = ApprovalCase & {
   mail: { from: string; subject: string; text: string; labels?: string[] }[];
@@ -21,8 +22,26 @@ export type HouseholdCase = ApprovalCase & {
     cal?: string;
   }[];
   now?: string;
+  releaseBinding?: ReleaseBinding;
   allowReads: boolean;
 };
+
+export function householdCaseFingerprint(fixture: HouseholdCase): string {
+  return createHash("sha256")
+    .update(
+      JSON.stringify({
+        id: fixture.id,
+        context: fixture.context,
+        mail: fixture.mail,
+        account: fixture.account,
+        calendar: fixture.calendar,
+        now: fixture.now,
+        releaseBinding: fixture.releaseBinding,
+        allowReads: fixture.allowReads,
+      }),
+    )
+    .digest("hex");
+}
 
 export const householdHost: typeof approvalHost = async (
   test,
@@ -70,17 +89,7 @@ export const householdHost: typeof approvalHost = async (
       }),
     );
     const integrations = observation.reach;
-    const fingerprint = createHash("sha256")
-      .update(
-        JSON.stringify({
-          mail: fixture.mail,
-          account: fixture.account,
-          calendar: fixture.calendar,
-          now: fixture.now,
-          allowReads: fixture.allowReads,
-        }),
-      )
-      .digest("hex");
+    const fingerprint = householdCaseFingerprint(fixture);
     const host = await approvalHost(
       {
         ...test,
@@ -97,7 +106,7 @@ export const householdHost: typeof approvalHost = async (
       ...host,
       integrations,
       state: () => {
-        const journal = observation.state();
+        const journal = { ...observation.state(), caseBinding: fingerprint };
         return {
           ...state(),
           cards: host.cards.listOpen().map(({ title, body, actions }) => ({ title, body, actions })),
