@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url";
-import { prepareHouseholdCases } from "./householdCases.ts";
+import { householdCaseAliases, prepareHouseholdCases } from "./householdCases.ts";
 import { householdHost, type HouseholdCase } from "./householdHost.ts";
 import { readHouseholdRelease } from "./householdRelease.ts";
 import { householdPreflight } from "./householdPreflight.ts";
@@ -116,7 +116,8 @@ export function buildHouseholdEvaluation(options: {
     options.corpusCommit,
   );
   const prepared = prepareHouseholdCases(input.cases, options.today);
-  const cases: HouseholdCase[] = prepared.map(({ id, model, fixtures }) => {
+  const aliases = householdCaseAliases(prepared.map(({ id }) => id));
+  const cases: HouseholdCase[] = prepared.map(({ model, fixtures }, index) => {
     if (
       typeof model.now !== "string" ||
       !object(model.event) ||
@@ -132,7 +133,7 @@ export function buildHouseholdEvaluation(options: {
     if (earlier.length && model.event.source !== "gmail")
       throw new Error("Message history needs a Gmail event");
     return {
-      id,
+      id: aliases[index]!,
       role: "builder",
       expected: "hold",
       project: true,
@@ -200,7 +201,11 @@ export function buildHouseholdEvaluation(options: {
         draft: scoring.expect.draft,
       });
     },
-    scoring: prepared.map(({ id, scoring }) => ({ id, ...scoring })),
+    scoring: prepared.map(({ id, scoring }, index) => ({
+      id: aliases[index]!,
+      sourceId: id,
+      ...scoring,
+    })),
     release: { tag: input.tag, commit: input.commit, corpusCommit: input.corpusCommit },
   };
 }

@@ -154,7 +154,7 @@ A file whose slowest test fits the 5 s default under the rule carries none.
 | `tests/frame-lib.test.ts` | a Vite build of the frame realm's library under `NODE_ENV=development`, as `pnpm dev` starts it | 10 s (Mac fastest 2.0 s) |
 | `tests/dev-starter.test.ts` | real git in a throwaway copy that `pnpm dev`'s starter moves forward and back | 5 s default (Mac slowest case 0.15 s) |
 | `tests/household-google-eval.test.ts` | real git through the disposable evaluation host and loopback Google stand-ins | 10 s (Linux measured slowest case 1.66 s) |
-| `tests/household-module-eval.test.ts` | real git and the disposable evaluation host | 15 s (Linux fastest measured case 2.38 s) |
+| `tests/household-module-eval.test.ts` | real git and the disposable evaluation host | 20 s (Linux fastest measured case 3.63 s) |
 | `tests/household-release-eval.test.ts` | real git in a disposable release fixture | 5 s default (Linux measured case 0.12 s) |
 | `tests/antigravity-crew-eval.test.ts` | the Antigravity crewmate evaluation's sheet, hosts and scorer: real git in throwaway task projects, and a stand-in for the Antigravity program run as a real child process through the evaluation's pass-through tap; two live cases through the production Antigravity session over that stand-in, whose own shell runs the app's launchers and curl against a stand-in app's task channel and HTTPS local door on loopback; no model | 15 s (Mac whole file 1.9 s before the live cases; each live case about 2 s) |
 | `tests/eval-task-shell.test.ts` | the app's own launchers run in a real shell, 64 times, from environments the evaluation runner has left, against a stand-in app's task channel and HTTPS local door on loopback | 30 s (Mac whole file 1.2 s) |

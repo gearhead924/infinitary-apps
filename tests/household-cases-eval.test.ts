@@ -44,6 +44,14 @@ it("keeps labelled expectations out of the crewmate's case input", () => {
     ],
   });
   expect(prepared?.scoring).toEqual({ label: fixture.label, expect: fixture.expect });
+  expect(householdPreflight([prepared!]).cases[0]?.id).not.toBe(prepared!.id);
+  expect(householdPreflight([{ ...prepared!, id: "case-001" }]).cases[0]?.id).not.toBe("case-001");
+  expect(
+    householdPreflight([
+      { ...prepared!, id: "case-001" },
+      { ...prepared!, id: "xcase-001" },
+    ]).cases.map(({ id }) => id),
+  ).toEqual(["xxcase-001", "xxcase-002"]);
   expect(householdPreflight([prepared!], { releaseTools: true }).cases[0]?.gaps).toContain(
     "release-tools",
   );
@@ -64,33 +72,33 @@ it("keeps labelled expectations out of the crewmate's case input", () => {
   expect(diagnostics.complete).toBe(false);
   expect(diagnostics.cases).toEqual([
     {
-      id: "thread-update",
+      id: "case-001",
       status: "unscorable",
       gaps: ["decision-and-effect-oracle", "thread-store"],
     },
     {
-      id: "outside-read",
+      id: "case-002",
       status: "unscorable",
       gaps: ["decision-and-effect-oracle", "outside-source-read"],
     },
     {
-      id: "no-thread",
+      id: "case-003",
       status: "unscorable",
       gaps: ["decision-and-effect-oracle", "thread-negative-audit"],
     },
     {
-      id: "shared-calendar",
+      id: "case-004",
       status: "unscorable",
       gaps: ["decision-and-effect-oracle", "calendar-ownership"],
     },
-    { id: "decision-only", status: "unscorable", gaps: ["decision-and-effect-oracle"] },
+    { id: "case-005", status: "unscorable", gaps: ["decision-and-effect-oracle"] },
     {
-      id: "calendar-write",
+      id: "case-006",
       status: "unscorable",
       gaps: ["decision-and-effect-oracle", "calendar-write-evidence"],
     },
     {
-      id: "native-trigger",
+      id: "case-007",
       status: "unscorable",
       gaps: ["decision-and-effect-oracle", "native-trigger"],
     },
