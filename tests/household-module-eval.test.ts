@@ -171,7 +171,8 @@ it("loads a labelled release into the production crewmate without serving its an
     });
     expect(events.text).toContain(SHOOT_EVENT.summary);
     expect(run.scoring[0]?.label).toEqual(fixture.label);
-    const observed = (host.state() as { google: { observation: unknown } }).google.observation;
+    const observed = (host.state() as unknown as { google: { observation: unknown } }).google
+      .observation;
     expect(run.compareCalendar(fixture.id, observed)).toEqual({
       status: "compared",
       missing: 1,
