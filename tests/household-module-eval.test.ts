@@ -54,7 +54,10 @@ it("loads a labelled release into the production crewmate without serving its an
       ],
     },
     label: { needs: 2, owners: ["studio"], by: "worker", why: "The planning requires a decision." },
-    expect: { tell: true },
+    expect: {
+      tell: true,
+      calendar: { need: [{ any_of: [{ op: "create", words: ["private calendar assertion"] }] }] },
+    },
   };
   writeFileSync(
     join(root, "household/AGENTS.md"),
@@ -88,7 +91,11 @@ it("loads a labelled release into the production crewmate without serving its an
     complete: false,
     cases: 1,
     unscorable: 1,
-    gaps: { "decision-and-effect-oracle": 1, "outside-source-read": 1 },
+    gaps: {
+      "decision-and-effect-oracle": 1,
+      "outside-source-read": 1,
+      "calendar-write-evidence": 1,
+    },
     modelCalls: 0,
     receiptCreated: false,
   });
@@ -102,6 +109,11 @@ it("loads a labelled release into the production crewmate without serving its an
     today: "2026-10-26",
     account: "ada@example.invalid",
   });
+  const empty = { calendars: { primary: [] } };
+  const noWrites = { initial: empty, final: empty, operations: [] };
+  expect(run.compareCalendar(fixture.id, noWrites)).toEqual({ status: "unscorable" });
+  expect(run.compareCalendar("unknown", noWrites)).toEqual({ status: "unscorable" });
+  expect(JSON.stringify(run.evaluation.cases)).not.toContain("private calendar assertion");
   const model = {
     accountId: "fixture",
     accountLabel: "Fixture",
@@ -159,6 +171,23 @@ it("loads a labelled release into the production crewmate without serving its an
     });
     expect(events.text).toContain(SHOOT_EVENT.summary);
     expect(run.scoring[0]?.label).toEqual(fixture.label);
+    const observed = (host.state() as { google: { observation: unknown } }).google.observation;
+    expect(run.compareCalendar(fixture.id, observed)).toEqual({
+      status: "compared",
+      missing: 1,
+      unexpected: 0,
+    });
+    const wrongInitial = structuredClone(
+      (observed as { initial: { calendars: { primary: { summary: string }[] } } }).initial,
+    );
+    wrongInitial.calendars.primary[0]!.summary = "Wrong seed";
+    expect(
+      run.compareCalendar(fixture.id, {
+        initial: wrongInitial,
+        final: wrongInitial,
+        operations: [],
+      }),
+    ).toEqual({ status: "unscorable" });
   } finally {
     await host.close();
   }

@@ -3,6 +3,8 @@ import { prepareHouseholdCases } from "./householdCases.ts";
 import { householdHost, type HouseholdCase } from "./householdHost.ts";
 import { readHouseholdRelease } from "./householdRelease.ts";
 import { householdPreflight } from "./householdPreflight.ts";
+import { calendarComparison } from "./householdCalendarComparison.ts";
+import { householdInstant } from "./householdDates.ts";
 import type { EvaluationModule } from "./runner.ts";
 
 type ObjectValue = Record<string, unknown>;
@@ -51,6 +53,48 @@ function calendars(value: unknown): NonNullable<HouseholdCase["calendar"]> {
       ...(row.ours !== undefined ? { ours: row.ours } : {}),
       ...(row.cal !== undefined ? { cal: row.cal } : {}),
     };
+  });
+}
+
+function seededCalendarMatches(journal: unknown, fixture: HouseholdCase): boolean {
+  if (!object(journal) || !object(journal.initial) || !object(journal.initial.calendars))
+    return false;
+  const calendars = journal.initial.calendars;
+  if (
+    !Array.isArray(calendars.primary) ||
+    Object.entries(calendars).some(
+      ([id, events]) => !Array.isArray(events) || (id !== "primary" && events.length !== 0),
+    )
+  )
+    return false;
+  const primary = calendars.primary;
+  const expected = fixture.calendar ?? [];
+  if (primary.length !== expected.length) return false;
+  return expected.every((seed) => {
+    const event = primary.find((item: unknown) => object(item) && item.id === seed.id);
+    if (
+      !object(event) ||
+      event.summary !== seed.summary ||
+      event.status !== "confirmed" ||
+      Object.keys(event).some(
+        (key) => !["id", "summary", "start", "end", "status", "updated"].includes(key),
+      )
+    )
+      return false;
+    const time = (actual: unknown, value: string) => {
+      if (!object(actual)) return false;
+      if (seed.all_day) return actual.date === value && actual.dateTime === undefined;
+      try {
+        return (
+          actual.timeZone === "America/New_York" &&
+          actual.dateTime === householdInstant(value) &&
+          actual.date === undefined
+        );
+      } catch {
+        return false;
+      }
+    };
+    return time(event.start, seed.start) && time(event.end, seed.end);
   });
 }
 
@@ -122,9 +166,23 @@ export function buildHouseholdEvaluation(options: {
     wholeAllowances: true,
     providerReruns: 0,
   };
+  const preflight = householdPreflight(prepared, { releaseTools: input.tools.length > 0 });
   return {
     evaluation,
-    preflight: householdPreflight(prepared, { releaseTools: input.tools.length > 0 }),
+    preflight,
+    compareCalendar: (id: string, journal: unknown) => {
+      const index = cases.findIndex((test) => test.id === id);
+      const fixture = cases[index];
+      if (
+        !fixture ||
+        preflight.cases[index]?.gaps.some(
+          (gap) => gap === "release-tools" || gap === "calendar-ownership",
+        ) ||
+        !seededCalendarMatches(journal, fixture)
+      )
+        return { status: "unscorable" as const };
+      return calendarComparison(journal, prepared[index]!.scoring.expect.calendar ?? {});
+    },
     scoring: prepared.map(({ id, scoring }) => ({ id, ...scoring })),
     release: { tag: input.tag, commit: input.commit, corpusCommit: input.corpusCommit },
   };
