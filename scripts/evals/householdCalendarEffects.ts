@@ -57,21 +57,57 @@ function changes(
   return found;
 }
 
+export function validCalendarDay(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return Number.isFinite(date.valueOf()) && date.toISOString().slice(0, 10) === value;
+}
+
+function instant(value: string): number | undefined {
+  const match =
+    /^(\d{4}-\d{2}-\d{2})T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/i.exec(
+      value,
+    );
+  if (!match || !validCalendarDay(match[1]!)) return;
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+function range(event: RecordValue): boolean {
+  const { start, end } = event;
+  if (!object(start) || !object(end)) return false;
+  if (
+    typeof start.date === "string" &&
+    typeof end.date === "string" &&
+    start.dateTime === undefined &&
+    end.dateTime === undefined
+  )
+    return validCalendarDay(start.date) && validCalendarDay(end.date) && start.date < end.date;
+  if (
+    typeof start.dateTime !== "string" ||
+    typeof end.dateTime !== "string" ||
+    start.date !== undefined ||
+    end.date !== undefined
+  )
+    return false;
+  const a = instant(start.dateTime);
+  const b = instant(end.dateTime);
+  return a !== undefined && b !== undefined && a < b;
+}
+
 function momentMatches(expected: unknown, actual: unknown): boolean {
   if (!object(expected) || !object(actual)) return false;
   if (typeof expected.date === "string")
-    return expected.date === actual.date && actual.dateTime === undefined;
-  if (
-    typeof expected.dateTime !== "string" ||
-    typeof actual.dateTime !== "string" ||
-    !/(?:Z|[+-]\d{2}:\d{2})$/i.test(expected.dateTime) ||
-    !/(?:Z|[+-]\d{2}:\d{2})$/i.test(actual.dateTime)
-  )
-    return false;
-  const a = Date.parse(expected.dateTime);
-  const b = Date.parse(actual.dateTime);
+    return (
+      validCalendarDay(expected.date) &&
+      expected.date === actual.date &&
+      actual.dateTime === undefined
+    );
+  if (typeof expected.dateTime !== "string" || typeof actual.dateTime !== "string") return false;
+  const a = instant(expected.dateTime);
+  const b = instant(actual.dateTime);
   return (
-    Number.isFinite(a) &&
+    a !== undefined &&
     a === b &&
     actual.date === undefined &&
     (expected.timeZone === undefined || expected.timeZone === actual.timeZone)
@@ -153,6 +189,7 @@ export function calendarEffects(journal: unknown): { complete: boolean; effects:
         typeof calendar !== "string" ||
         target.calendar !== calendar ||
         !target.after ||
+        !range(target.after) ||
         (target.after.status !== undefined && target.after.status !== "confirmed")
       )
         return incomplete();
