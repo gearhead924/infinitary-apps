@@ -45,11 +45,16 @@ export function isolatedGoogleCallback(location: string, expected: string): URL 
   return callback;
 }
 
-export async function householdGoogle(dir: string, account?: string) {
+export async function householdGoogle(
+  dir: string,
+  account?: string,
+  { withoutSend = false }: { withoutSend?: boolean } = {},
+) {
   if (account && !/^[^@\s]+@(?:[a-z0-9-]+\.)*example\.invalid$/i.test(account))
     throw new Error("A disposable example.invalid address is required");
   const google = await startGoogleStandIn();
   google.knobs.timeZone = "America/New_York";
+  google.knobs.withoutSend = withoutSend;
   if (account) google.knobs.account = account;
   let service: IntegrationsService | undefined;
   try {

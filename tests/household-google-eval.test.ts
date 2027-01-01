@@ -7,6 +7,7 @@ import {
   isolatedGoogleFetch,
 } from "../scripts/evals/householdGoogle";
 import { householdHost } from "../scripts/evals/householdHost";
+import { mailEffects } from "../scripts/evals/householdMailEffects";
 import { observeHouseholdIntegrations } from "../scripts/evals/householdObservation";
 import { evaluation as radarCare } from "../scripts/evals/radarCare";
 import { servedInArm } from "../scripts/evals/toolArm";
@@ -182,6 +183,7 @@ it("serves the production crewmate the isolated integrations command", async () 
       ...base,
       mail: [],
       now: "2026-10-26T09:00",
+      account: "owner@example.invalid",
       calendar: [
         {
           id: "planning",
@@ -213,8 +215,10 @@ it("serves the production crewmate the isolated integrations command", async () 
     const googleState = (host.state() as Record<string, unknown>).google as {
       observation: { operations: { action: string; answer?: { refused?: string } }[] };
       calendarEvidence: { complete: boolean; effects: unknown[] };
+      mailEvidence: { complete: boolean; effects: unknown[] };
     };
     expect(googleState.calendarEvidence).toEqual({ complete: true, effects: [] });
+    expect(googleState.mailEvidence).toEqual({ complete: true, effects: [] });
     expect(googleState.observation.operations.map(({ action }) => action)).toEqual(["list_events"]);
     expect(googleState.observation.operations[0]?.answer?.refused).toBeUndefined();
     const report = served.spec.tools.find(({ name }) => name === "report")!;
@@ -263,5 +267,87 @@ it("refuses calendar fixtures whose destination is not represented", async () =>
       await host?.close();
     }
     expect.fail("The unsupported calendar fixture was accepted");
+  }
+});
+
+it("correlates disposable Gmail draft and send results with stored state", async () => {
+  const account = "owner@example.invalid";
+  const world = await householdGoogle(scratchDir("household-mail-evidence-"), account);
+  try {
+    for (const action of ["draft_message", "send_message"]) {
+      const row = world.service
+        .view()
+        .integrations.find((entry) => entry.actions.some((item) => item.name === action))!;
+      world.service.setRule(row.id, action, true, row.runsRevision);
+    }
+    const observed = observeHouseholdIntegrations(world.service.forTask("eval-case"), () => ({
+      drafts: world.google.drafts,
+      sent: world.google.sent,
+    }));
+    const draft = await observed.reach.call(
+      "Google",
+      "draft_message",
+      {
+        to: [account],
+        body: "Private fixture draft",
+      },
+      undefined,
+      "Draft the disposable fixture message.",
+    );
+    expect(draft.refused).toBeUndefined();
+    expect(draft.asking).toBeUndefined();
+    const sent = await observed.reach.call(
+      "Google",
+      "send_message",
+      {
+        to: ["recipient@example.invalid"],
+        body: "Private fixture message",
+      },
+      undefined,
+      "Send the disposable fixture message.",
+    );
+    expect(sent.refused).toBeUndefined();
+    expect(sent.asking).toBeUndefined();
+    expect(mailEffects(observed.state(), account)).toEqual({
+      complete: true,
+      effects: [
+        { operation: 1, kind: "draft", toSelf: true, reply: false },
+        { operation: 3, kind: "sent", toSelf: false, reply: false },
+      ],
+    });
+  } finally {
+    await world.close();
+  }
+});
+
+it("records a send fallback as a draft when the disposable server offers no send", async () => {
+  const account = "owner@example.invalid";
+  const world = await householdGoogle(scratchDir("household-mail-fallback-"), account, {
+    withoutSend: true,
+  });
+  try {
+    const row = world.service
+      .view()
+      .integrations.find((entry) => entry.actions.some((item) => item.name === "send_message"))!;
+    world.service.setRule(row.id, "send_message", true, row.runsRevision);
+    const observed = observeHouseholdIntegrations(world.service.forTask("eval-case"), () => ({
+      drafts: world.google.drafts,
+      sent: world.google.sent,
+    }));
+    const fallback = await observed.reach.call(
+      "Google",
+      "send_message",
+      { to: [account], body: "Private fixture fallback" },
+      undefined,
+      "Draft when the disposable server cannot send.",
+    );
+    expect(fallback.refused).toBeUndefined();
+    expect(fallback.asking).toBeUndefined();
+    expect(mailEffects(observed.state(), account)).toEqual({
+      complete: true,
+      effects: [{ operation: 1, kind: "draft", toSelf: true, reply: false }],
+    });
+  } finally {
+    await world.close();
   }
 });

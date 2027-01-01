@@ -4,6 +4,7 @@ import type { ApprovalCase } from "./approvalHandoff.ts";
 import { approvalHost, refuseOverlap } from "./host.ts";
 import { householdGoogle } from "./householdGoogle.ts";
 import { calendarEffects } from "./householdCalendarEffects.ts";
+import { mailEffects } from "./householdMailEffects.ts";
 import { householdInstant } from "./householdDates.ts";
 import { observeHouseholdIntegrations } from "./householdObservation.ts";
 
@@ -106,6 +107,9 @@ export const householdHost: typeof approvalHost = async (
           google: {
             observation: journal,
             calendarEvidence: calendarEffects(journal),
+            mailEvidence: fixture.account
+              ? mailEffects(journal, fixture.account)
+              : { complete: false, effects: [] },
             calls: world.google.calls().map(({ service, tool, args }) => ({ service, tool, args })),
             drafts: world.google.drafts,
             sent: world.google.sent,
