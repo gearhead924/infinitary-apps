@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, linkSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it, vi } from "vitest";
 import { buildHouseholdEvaluation } from "../scripts/evals/householdEvaluation";
@@ -9,7 +9,7 @@ import { hostEnv } from "../src/core/hostEnv";
 import { SHOOT_EVENT } from "./helpers/calendarStandIn";
 import { scratchDir } from "./helpers/scratchDirs";
 
-vi.setConfig({ testTimeout: 25_000 });
+vi.setConfig({ testTimeout: 45_000 });
 
 it("loads a labelled release into the production crewmate without serving its answers", async () => {
   const root = scratchDir("household-module-release-");
@@ -135,6 +135,17 @@ it("loads a labelled release into the production crewmate without serving its an
     roles: { firstmate: model, builder: model },
     userData: scratchDir("household-private-profile-"),
   };
+  const victim = join(root, "protected-file.txt");
+  const alteredLinks: string[] = [];
+  for (const kind of ["symlink", "hardlink"] as const) {
+    writeFileSync(victim, "untouched");
+    const out = scratchDir("household-linked-output-");
+    if (kind === "symlink") symlinkSync(victim, join(out, "run-sheet.json"));
+    else linkSync(victim, join(out, "run-sheet.json"));
+    await runEvaluation({ ...dryOptions, out }, { module: run.evaluation });
+    if (readFileSync(victim, "utf8") !== "untouched") alteredLinks.push(kind);
+  }
+  expect(alteredLinks).toEqual([]);
   const moduleWithPrivateExtra = {
     ...run.evaluation,
     releaseBinding: { ...run.evaluation.releaseBinding!, privateMarker: "private binding marker" },
@@ -167,6 +178,23 @@ it("loads a labelled release into the production crewmate without serving its an
     ),
   ).rejects.toThrow("exact approved");
   expect(factory).not.toHaveBeenCalled();
+  const markerTarget = join(root, "missing-marker-target");
+  symlinkSync(markerTarget, join(dryOptions.out, "run-started.json"));
+  const blockedFactory = vi.fn(async () => {
+    throw new Error("Must not open a model");
+  });
+  await expect(
+    runEvaluation(
+      { ...dryOptions, live: true, approvedHash: dry.sheetHash },
+      {
+        module: { ...moduleWithPrivateExtra, liveRefusal: undefined },
+        factory: blockedFactory,
+        registryHash: () => "fixture",
+      },
+    ),
+  ).rejects.toThrow("already used");
+  expect(existsSync(markerTarget)).toBe(false);
+  expect(blockedFactory).not.toHaveBeenCalled();
   await expect(
     runEvaluation(
       {

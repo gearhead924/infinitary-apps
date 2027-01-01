@@ -49,6 +49,7 @@ It does not write a result or receipt.
 The disposable host keeps model-facing event fields separate from private labels and fixture state.
 Household run sheets use opaque case identifiers; the corpus identifiers stay in the private scoring mapping.
 The approval sheet binds the verified release tag, release commit and corpus commit into its hash.
+Saved artifacts replace their filenames without following existing links; a run-start marker must be created exclusively before a model can open.
 Its Google transport rejects non-stand-in origins and redirects, and its authorization callback is restricted to the disposable loopback listener.
 It records integration attempts and before/after stand-in state; an attempt, a report-tool acknowledgement or a pre-seeded event is not proof of a completed effect or delivered notification.
 A private calendar-facet comparison checks supported expectations against verified effects only when the initial calendar matches the case; it is not a case score.
