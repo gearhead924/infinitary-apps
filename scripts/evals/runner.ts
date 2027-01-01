@@ -1,7 +1,7 @@
 /** Developer-only runner. Account access is metadata plus the production session bindings. */
 import { execFileSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -368,7 +368,21 @@ export function artifact(value: unknown): string {
   );
 }
 function write(out: string, name: string, value: unknown): void {
-  writeFileSync(join(out, name), artifact(value));
+  const temporary = join(out, `.${randomUUID()}.tmp`);
+  const fd = openSync(temporary, "wx", 0o600);
+  let written = false;
+  try {
+    writeFileSync(fd, artifact(value));
+    written = true;
+  } finally {
+    closeSync(fd);
+    if (!written) rmSync(temporary, { force: true });
+  }
+  try {
+    renameSync(temporary, join(out, name));
+  } finally {
+    rmSync(temporary, { force: true });
+  }
 }
 /**
  * Whether `request` asked for tools and every one of them ran, so the next request was all the
@@ -842,15 +856,21 @@ export async function runEvaluation(
       ? claudeRoleFolders(userData, options.roles, deps.crewFolder ?? claudeCrewFolder())
       : {};
   mkdirSync(out, { recursive: true });
-  if (existsSync(join(out, "run-started.json")))
-    throw new Error(
-      "This run sheet was already used here; request a new approval before another run",
-    );
+  const usedSheet = "This run sheet was already used here; request a new approval before another run";
+  if (existsSync(join(out, "run-started.json"))) throw new Error(usedSheet);
   write(out, "run-sheet.json", { ...sheet, sheetHash });
   if (!options.live) return { sheet, sheetHash };
   // One approved sheet is one run; do not silently spend it again on the same output folder.
   // The pid lets the crewmate hold its turn until this process exits.
-  write(out, "run-started.json", { sheetHash, pid: process.pid });
+  try {
+    writeFileSync(join(out, "run-started.json"), artifact({ sheetHash, pid: process.pid }), {
+      flag: "wx",
+      mode: 0o600,
+    });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "EEXIST") throw new Error(usedSheet);
+    throw error;
+  }
   const registryPath = join(userData, "accounts", "registry.json");
   const registryHash = deps.registryHash ?? (() => hash(readFileSync(registryPath, "utf8")));
   const before = registryHash();
