@@ -119,6 +119,48 @@ export class ConnectionUseOnGate {
     return refusalUnderUseOn(this.options.rowName(row), who, useOn === "unread");
   }
 
+  /** Local actions never inherit All projects or an outside reader’s permissions. */
+  projectActionRefusal(
+    caller: IntegrationCaller,
+    row: Row,
+    action: string,
+    reader: boolean,
+  ): IntegrationAnswer | undefined {
+    if (!row.connection.actions.some((spec) => spec.name === action && spec.projectLocal))
+      return undefined;
+    if (
+      !this.options
+        .rows()
+        .some(
+          (entry) =>
+            entry.ref === row.ref &&
+            !entry.settings.paused &&
+            !entry.settings.off?.includes(action) &&
+            entry.connection.actions.some((spec) => spec.name === action && spec.projectLocal),
+        )
+    )
+      return {
+        // i18n-exempt: refusal served to a model.
+        text: "Not run: this connection or action is no longer enabled.",
+        refused: "refused",
+      };
+    const project = callerForUseOn(caller, this.options.projectOf);
+    const useOn = this.of(row);
+    if (
+      caller.kind === "task" &&
+      !reader &&
+      project &&
+      Array.isArray(useOn) &&
+      useOn.includes(project)
+    )
+      return undefined;
+    // i18n-exempt: refusal served to a model.
+    return {
+      text: "Not run: this native task action needs an ordinary crewmate in a project explicitly listed under this connection’s Use on → Selected projects in Settings → Integrations.",
+      refused: "refused",
+    };
+  }
+
   /** What a row's view carries of its Use on. */
   view(row: Row): Pick<IntegrationView, "takesUseOn" | "useOn" | "useOnUnread"> {
     if (!integrationTakesUseOn(row.binding.kind)) return {};

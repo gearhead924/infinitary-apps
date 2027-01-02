@@ -8,6 +8,7 @@ import {
 import type { McpPolicy } from "@shared/mcpPolicy";
 import { GOOGLE_DATA_FENCE } from "@shared/outsideData";
 import { httpSecretBroker } from "../../../secrets/httpBroker";
+import type { TaskService } from "../../../tasks/taskService";
 import type { IntegrationBinding, IntegrationCaller, IntegrationSignInTarget } from "../../binding";
 import { type IntegrationKeys, REDACTED } from "../../secrets";
 import type { GoogleClient, GoogleEndpoints } from "./client";
@@ -96,6 +97,7 @@ export const GOOGLE_OTHER_ACCOUNT_WAIT_MS = 10 * 60_000;
 export type GoogleIntegrationOptions = {
   /** The integrations folder, where the first account's `google.json` lives. */
   root: string;
+  tasks?: Pick<TaskService, "gmailThreadTask">;
   /** Secrets, where the lasting keys are kept (`IntegrationKeys`). */
   keys: IntegrationKeys;
   /**

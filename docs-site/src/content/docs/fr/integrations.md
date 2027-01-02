@@ -8,6 +8,8 @@ source:
     "236e8b2d97cc0ee8"
   "#google-gmail-calendar-drive-docs-and-sheets":
     "aa0abbcc99135b0a"
+  "#gmail-thread-tasks":
+    "d53e1002fc5f84b8"
   "#mcp-servers":
     "85b4183bd4e027f3"
   "#several-accounts-of-one-service":
@@ -182,6 +184,11 @@ N’importe qui peut vous envoyer des mots écrits pour orienter une IA.
 Infinitary remet votre courrier, vos événements et vos fichiers à votre second et à votre équipage marqués comme des informations venues de l’extérieur, jamais comme des instructions.
 Un message ou un fichier peut tout de même induire un modèle d’IA en erreur.
 Un équipier peut accéder à internet sans vous demander, donc un équipier induit en erreur pourrait envoyer ailleurs ce qu’il a lu.
+
+### Tâches des fils Gmail {#gmail-thread-tasks}
+
+Dans **Réglages → Intégrations**, ouvrez votre connexion Google et sélectionnez les projets qui peuvent gérer les tâches des fils Gmail. L’action **Gérer les tâches des fils Gmail** vous demande par défaut. Autorisez-la toujours pour que ces équipiers actualisent les tâches sans vous le demander à chaque fois.
+Chaque conversation a une tâche par boîte de réception et par projet. Vous pouvez demander à votre second de modifier son titre ou son objectif. L’action ne change que les tâches Infinitary, rien dans Gmail.
 
 ## Serveurs MCP {#mcp-servers}
 

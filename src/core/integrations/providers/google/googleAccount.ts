@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { ForgeSignInState } from "@shared/forges";
 import * as m from "@shared/i18n/messages.generated";
 import {
+  GMAIL_THREAD_TASK_ACTION,
   GOOGLE_CLIENTS_PAGE,
   GOOGLE_FOLLOW_UP_WAITS_MS,
   GOOGLE_MCP_SERVICES,
@@ -9,7 +10,9 @@ import {
   type IntegrationClientView,
 } from "@shared/integrations";
 import { NO_MCP_POLICY, serverAllowed, toolDenied } from "@shared/mcpPolicy";
+import { gmailThreadTaskInput } from "../../../tasks/gmailThreadTasks";
 import type {
+  IntegrationActionSpec,
   IntegrationAnswer,
   IntegrationCaller,
   IntegrationConfirmed,
@@ -122,6 +125,20 @@ export function errorOf(body: Record<string, unknown>): { message?: string; reas
 
 /** Which client a renewal speaks as: the account's own, or the run's when none. */
 export type RenewingClient = { own?: GoogleClientRecord };
+
+const THREAD_TASK: IntegrationActionSpec = {
+  name: GMAIL_THREAD_TASK_ACTION,
+  get label() {
+    return m.integrationsGmailThreadTask();
+  },
+  effect: "changes",
+  destructive: true,
+  projectLocal: true,
+  input: gmailThreadTaskInput,
+  // i18n-exempt: action instructions are served to a crewmate’s model.
+  description:
+    "Read or maintain one native Infinitary task per Gmail conversation in your project; never changes Gmail. Use op read with the Gmail thread id. Use op record with that thread id, a Gmail message id and its verdict. Without change it only records the verdict on your own task. To create, pass change.expected null and change.task.title; to edit, release with claim null, renew with claim.owner, or close with close true, pass the current task revision in change.expected. Do not issue a new verdict on retry: the app returns the first message result. Report that verdict for every message.",
+};
 
 /** A sign-in Google issued as another account than the row's, held for the person's answer (`GoogleAccount.signIn`). */
 export type GoogleOtherSignIn = {
@@ -943,6 +960,7 @@ export function googleAccount(shared: GoogleShared, place: GoogleAccountFolder) 
         ...(everyServiceBlocked(record) ? { blocked: true as const } : {}),
         actions: [
           ...GMAIL_ACTIONS,
+          ...(options.tasks ? [THREAD_TASK] : []),
           ...CALENDAR_ACTIONS,
           ...(hasDrive(record)
             ? DRIVE_WIDE_ACTIONS
@@ -1007,6 +1025,14 @@ export function googleAccount(shared: GoogleShared, place: GoogleAccountFolder) 
     ): Promise<IntegrationAnswer> => {
       const record = store.read();
       if (!record) throw new Error(SIGN_IN_AGAIN);
+      if (action === THREAD_TASK.name && options.tasks && caller.kind === "task") {
+        const result = options.tasks.gmailThreadTask(
+          caller.taskId,
+          record.account,
+          gmailThreadTaskInput.parse(input),
+        );
+        return { text: JSON.stringify(result) };
+      }
       // A kept ask the captain clicks can outlive the sign-in it was asked under.
       if (DRIVE_WIDE_ACTIONS.some((spec) => spec.name === action) && !hasDrive(record))
         return { text: WITHOUT_DRIVE, refused: "refused" };

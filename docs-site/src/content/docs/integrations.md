@@ -146,6 +146,11 @@ Infinitary hands your mail, events and files to your first mate and crew marked 
 A message or a file can still mislead an AI model.
 A crewmate can reach the internet without asking you, so a misled crewmate could send what it read elsewhere.
 
+### Gmail thread tasks
+
+In **Settings → Integrations**, open your Google connection and use **Use on → Selected projects** to choose which projects can maintain Gmail thread tasks. The separate **Maintain Gmail thread tasks** action asks you by default. Set it to **Always allowed** to let those crewmates keep the records up to date without asking each time.
+Each conversation has one task for that mailbox and project. You can ask your first mate to edit its title or goal. The action changes only Infinitary tasks, not Gmail.
+
 ## MCP servers
 
 An MCP server is a program or a web address that offers actions to AI apps.

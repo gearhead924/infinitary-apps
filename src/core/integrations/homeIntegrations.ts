@@ -80,7 +80,7 @@ export function startHomeIntegrations(options: {
   gateway: GithubGatewayService;
   tasks: Pick<
     TaskService,
-    "delivery" | "get" | "byKey" | "graph" | "capture" | "listLive" | "note"
+    "delivery" | "get" | "byKey" | "graph" | "capture" | "listLive" | "note" | "gmailThreadTask"
   >;
   /** The decision models, built after the integrations and read only once a call would ask (INF-7339 piece 6). */
   decisions: () => InsideJobModels;
@@ -152,6 +152,7 @@ export function startHomeIntegrations(options: {
   const googleBinding = google
     ? googleIntegration({
         root: paths.integrationsDir,
+        tasks,
         keys: options.keys,
         ...google,
         open: async (url, to) => {

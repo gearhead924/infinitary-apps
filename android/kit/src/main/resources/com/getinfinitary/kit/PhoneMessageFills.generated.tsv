@@ -2413,6 +2413,7 @@ integrationsForgeSignInUseLabel	name
 integrationsForgeSignInUseReason	name	
 integrationsForgeSignInUseResult		
 integrationsForgeSignedIn	name	
+integrationsGmailThreadTask		
 integrationsGoogleAccountGone		
 integrationsGoogleAccountTaken	account	
 integrationsGoogleAgentOn		

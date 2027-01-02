@@ -8,6 +8,8 @@ source:
     "236e8b2d97cc0ee8"
   "#google-gmail-calendar-drive-docs-and-sheets":
     "aa0abbcc99135b0a"
+  "#gmail-thread-tasks":
+    "d53e1002fc5f84b8"
   "#mcp-servers":
     "85b4183bd4e027f3"
   "#several-accounts-of-one-service":
@@ -182,6 +184,11 @@ Jeder kann dir Worte schicken, die geschrieben sind, um eine KI zu lenken.
 Infinitary übergibt deine Mails, Termine und Dateien an deinen ersten Offizier und deine Crew als Informationen von außen gekennzeichnet, nie als Anweisungen.
 Eine Nachricht oder eine Datei kann ein KI-Modell trotzdem in die Irre führen.
 Ein Crewmitglied kann ohne Rückfrage ins Internet, deshalb könnte ein in die Irre geführtes Crewmitglied weitergeben, was es gelesen hat.
+
+### Aufgaben für Gmail-Unterhaltungen {#gmail-thread-tasks}
+
+Öffne unter **Einstellungen → Integrationen** deine Google-Verbindung und wähle die Projekte aus, die Aufgaben für Gmail-Unterhaltungen pflegen dürfen. Die Aktion **Aufgaben für Gmail-Unterhaltungen pflegen** fragt standardmäßig nach. Wähle „Immer erlaubt“, damit diese Crewmates die Aufgaben ohne Rückfrage aktuell halten können.
+Pro Postfach und Projekt gibt es eine Aufgabe je Unterhaltung. Bitte deinen Ersten Offizier, ihren Titel oder ihr Ziel zu bearbeiten. Die Aktion ändert nur Infinitary-Aufgaben und nichts in Gmail.
 
 ## MCP-Server {#mcp-servers}
 

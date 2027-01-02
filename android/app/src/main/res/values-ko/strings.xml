@@ -2603,6 +2603,7 @@
     <string name="integrationsForgeSignInUseReason">Infinitary는 %1$s의 프로젝트를 위해 %1$s 로그인을 사용해요.</string>
     <string name="integrationsForgeSignInUseResult">Infinitary 메모리에만 보관되는 토큰</string>
     <string name="integrationsForgeSignedIn">%1$s에 로그인했어요.</string>
+    <string name="integrationsGmailThreadTask">Gmail 대화의 작업 관리</string>
     <string name="integrationsGoogleAccountGone">해당 Google 계정은 더 이상 연결되어 있지 않습니다.</string>
     <string name="integrationsGoogleAccountTaken">%1$s은(는) 이미 연결되어 있습니다. Google 페이지에서 추가할 계정을 선택하세요.</string>
     <string name="integrationsGoogleAgentOn">이제 Google이 클라이언트를 받아들여요.</string>

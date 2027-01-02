@@ -73,6 +73,8 @@ export type IntegrationActionSpec = {
    * app ask more, so trusting the place's word is safe.
    */
   destructive?: true;
+  /** A native app action, only for crewmates in this connection’s explicitly selected projects. */
+  projectLocal?: true;
   /**
    * What the place offers for this action right now (an MCP server's
    * resource addresses), read by the crew after `description`. No yes binds

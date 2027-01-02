@@ -2321,6 +2321,7 @@
 "integrationsForgeSignInUseReason" = "Infinitary dùng đăng nhập %1$@ của bạn cho các dự án của bạn ở đó.";
 "integrationsForgeSignInUseResult" = "Một token chỉ được giữ trong bộ nhớ của Infinitary";
 "integrationsForgeSignedIn" = "Đã đăng nhập vào %1$@.";
+"integrationsGmailThreadTask" = "Quản lý tác vụ theo chuỗi thư Gmail";
 "integrationsGoogleAccountGone" = "Tài khoản Google đó không còn được kết nối.";
 "integrationsGoogleAccountTaken" = "%1$@ đã được kết nối. Trên trang của Google, hãy chọn tài khoản bạn muốn thêm.";
 "integrationsGoogleAgentOn" = "Google hiện đã chấp nhận ứng dụng khách của bạn.";

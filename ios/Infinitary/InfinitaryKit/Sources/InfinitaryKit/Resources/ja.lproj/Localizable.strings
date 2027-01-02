@@ -2321,6 +2321,7 @@
 "integrationsForgeSignInUseReason" = "Infinitary は %1$@ のプロジェクトのために %1$@ のサインインを使います。";
 "integrationsForgeSignInUseResult" = "Infinitary のメモリにだけ置かれるトークン";
 "integrationsForgeSignedIn" = "%1$@ にサインインしました。";
+"integrationsGmailThreadTask" = "Gmail スレッドのタスクを管理";
 "integrationsGoogleAccountGone" = "その Google アカウントは接続されていません。";
 "integrationsGoogleAccountTaken" = "%1$@ はすでに接続されています。Google のページで追加したいアカウントを選んでください。";
 "integrationsGoogleAgentOn" = "Google がクライアントを受け付けるようになりました。";

@@ -8,6 +8,8 @@ source:
     "236e8b2d97cc0ee8"
   "#google-gmail-calendar-drive-docs-and-sheets":
     "aa0abbcc99135b0a"
+  "#gmail-thread-tasks":
+    "d53e1002fc5f84b8"
   "#mcp-servers":
     "85b4183bd4e027f3"
   "#several-accounts-of-one-service":
@@ -182,6 +184,11 @@ Google 提问时，Infinitary 会在一张注明由 Gmail、日历、云端硬�
 Infinitary 把你的邮件、日程和文件交给大副和船员时，会标记为来自外部的信息，绝不作为指示。
 即便如此，一封邮件或一个文件仍可能误导 AI 模型。
 船员可以不经询问访问互联网，因此被误导的船员可能会把它读到的内容发往别处。
+
+### Gmail 会话任务 {#gmail-thread-tasks}
+
+在**设置 → 集成**中打开 Google 连接，选择可以管理 Gmail 会话任务的项目。**管理 Gmail 会话任务**默认会征求你的许可。选择始终允许后，这些项目的船员可以更新任务，无需每次询问。
+在同一邮箱和项目中，每个会话只有一个任务。你可以请大副编辑任务的标题或目标。此操作只更改 Infinitary 任务，不会更改 Gmail。
 
 ## MCP 服务器 {#mcp-servers}
 

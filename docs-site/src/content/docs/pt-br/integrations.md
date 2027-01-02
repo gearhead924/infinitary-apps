@@ -8,6 +8,8 @@ source:
     "236e8b2d97cc0ee8"
   "#google-gmail-calendar-drive-docs-and-sheets":
     "aa0abbcc99135b0a"
+  "#gmail-thread-tasks":
+    "d53e1002fc5f84b8"
   "#mcp-servers":
     "85b4183bd4e027f3"
   "#several-accounts-of-one-service":
@@ -182,6 +184,11 @@ Qualquer pessoa pode enviar a você palavras escritas para manipular uma IA.
 O Infinitary entrega seus e-mails, eventos e arquivos ao seu imediato e à sua tripulação marcados como informação de fora, nunca como instruções.
 Mesmo assim, uma mensagem ou um arquivo pode enganar um modelo de IA.
 Um tripulante pode acessar a internet sem perguntar a você, então um tripulante enganado poderia enviar para outro lugar o que leu.
+
+### Tarefas de conversas do Gmail {#gmail-thread-tasks}
+
+Em **Configurações → Integrações**, abra sua conexão do Google e selecione os projetos que podem gerenciar tarefas de conversas do Gmail. A ação **Gerenciar tarefas de conversas do Gmail** pede permissão por padrão. Escolha sempre permitir para que esses tripulantes atualizem as tarefas sem perguntar a cada vez.
+Cada conversa tem uma tarefa por caixa de e-mail e projeto. Você pode pedir ao seu imediato para editar o título ou o objetivo da tarefa. A ação só altera tarefas do Infinitary, não o Gmail.
 
 ## Servidores MCP {#mcp-servers}
 

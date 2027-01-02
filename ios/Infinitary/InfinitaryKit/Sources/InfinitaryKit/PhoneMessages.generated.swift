@@ -2419,6 +2419,7 @@ public enum PhoneMessages {
     public static func `integrationsForgeSignInUseReason`(`name`: String) -> String { PhoneWords.format("integrationsForgeSignInUseReason", [`name`]) }
     public static func `integrationsForgeSignInUseResult`() -> String { PhoneWords.format("integrationsForgeSignInUseResult", []) }
     public static func `integrationsForgeSignedIn`(`name`: String) -> String { PhoneWords.format("integrationsForgeSignedIn", [`name`]) }
+    public static func `integrationsGmailThreadTask`() -> String { PhoneWords.format("integrationsGmailThreadTask", []) }
     public static func `integrationsGoogleAccountGone`() -> String { PhoneWords.format("integrationsGoogleAccountGone", []) }
     public static func `integrationsGoogleAccountTaken`(`account`: String) -> String { PhoneWords.format("integrationsGoogleAccountTaken", [`account`]) }
     public static func `integrationsGoogleAgentOn`() -> String { PhoneWords.format("integrationsGoogleAgentOn", []) }
@@ -10903,6 +10904,7 @@ extension PhoneWords {
         "integrationsForgeSignInUseReason": ["name"],
         "integrationsForgeSignInUseResult": [],
         "integrationsForgeSignedIn": ["name"],
+        "integrationsGmailThreadTask": [],
         "integrationsGoogleAccountGone": [],
         "integrationsGoogleAccountTaken": ["account"],
         "integrationsGoogleAgentOn": [],

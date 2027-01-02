@@ -1018,6 +1018,8 @@ export type IntegrationNotice = {
   readonly cancel: string;
 };
 
+export const GMAIL_THREAD_TASK_ACTION = "gmail_thread_task";
+
 /**
  * How long Gmail, Calendar, Drive, Docs and Sheets words stay in saved conversations before a
  * note takes their place, and what a person calls them: 30 days after they

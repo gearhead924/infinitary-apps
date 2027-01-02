@@ -60,6 +60,7 @@
   "integrationsForgeSignInUseReason": "O Infinitary usa seu login no {name} para seus projetos lá.",
   "integrationsForgeSignInUseResult": "Um token guardado só na memória do Infinitary",
   "integrationsForgeSignedIn": "Login feito no {name}.",
+  "integrationsGmailThreadTask": "Gerenciar tarefas de conversas do Gmail",
   "integrationsGoogleAccountGone": "Essa conta do Google não está mais conectada.",
   "integrationsGoogleAccountTaken": "{account} já está conectada. Na página do Google, escolha a conta que você quer adicionar.",
   "integrationsGoogleAgentOn": "O Google agora aceita seu cliente.",

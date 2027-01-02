@@ -8,6 +8,8 @@ source:
     "236e8b2d97cc0ee8"
   "#google-gmail-calendar-drive-docs-and-sheets":
     "aa0abbcc99135b0a"
+  "#gmail-thread-tasks":
+    "d53e1002fc5f84b8"
   "#mcp-servers":
     "85b4183bd4e027f3"
   "#several-accounts-of-one-service":
@@ -182,6 +184,11 @@ Google 提問時，Infinitary 會在一張註明由 Gmail、日曆、雲端硬�
 Infinitary 把你的郵件、活動和檔案交給大副和船員時，會標示為來自外部的資訊，絕不當作指示。
 但一則訊息或一個檔案仍然可能誤導 AI 模型。
 船員可以不經詢問就連上網際網路，所以被誤導的船員可能會把讀到的內容傳到別處。
+
+### Gmail 對話工作 {#gmail-thread-tasks}
+
+在**設定 → 整合**中開啟 Google 連線，選擇可以管理 Gmail 對話工作的專案。**管理 Gmail 對話工作**預設會詢問你。選擇一律允許後，這些專案的船員就能更新工作，不必每次詢問。
+在同一信箱和專案中，每個對話只有一項工作。你可以請大副編輯工作的標題或目標。此操作只會變更 Infinitary 工作，不會變更 Gmail。
 
 ## MCP 伺服器 {#mcp-servers}
 

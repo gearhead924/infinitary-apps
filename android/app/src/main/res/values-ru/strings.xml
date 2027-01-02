@@ -2882,6 +2882,7 @@
     <string name="integrationsForgeSignInUseReason">Infinitary использует ваш вход в %1$s для ваших проектов там.</string>
     <string name="integrationsForgeSignInUseResult">Токен, который хранится только в памяти Infinitary</string>
     <string name="integrationsForgeSignedIn">Вход в %1$s выполнен.</string>
+    <string name="integrationsGmailThreadTask">Вести задачи по цепочкам Gmail</string>
     <string name="integrationsGoogleAccountGone">Этот аккаунт Google больше не подключён.</string>
     <string name="integrationsGoogleAccountTaken">%1$s уже подключён. На странице Google выберите аккаунт, который хотите добавить.</string>
     <string name="integrationsGoogleAgentOn">Теперь Google принимает ваш клиент.</string>

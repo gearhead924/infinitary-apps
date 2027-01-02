@@ -1,5 +1,6 @@
 import * as m from "@shared/i18n/messages.generated";
 import {
+  GMAIL_THREAD_TASK_ACTION,
   INTEGRATION_EFFECT_WORDS,
   INTEGRATIONS_MCP_WORDS,
   type IntegrationActionView,
@@ -57,7 +58,11 @@ export function IntegrationActions({
       <IntegrationActionLine
         key={action.name}
         action={rule && rule !== action.rule ? { ...action, rule } : action}
-        asker={asker}
+        asker={
+          integration.kind === "google" && action.name === GMAIL_THREAD_TASK_ACTION
+            ? undefined
+            : asker
+        }
         places={places.places.filter(
           (place) => place.integration === integration.id && place.action === action.name,
         )}

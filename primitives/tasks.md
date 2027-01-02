@@ -74,7 +74,7 @@ Retiring the working copy and branch on close belongs to [projects-and-working-c
 
 The first mate creates, links, starts and drops tasks within the captain's authorization; on-request filing needs no `blocked_by` declaration, so related work can be filed and linked before anything starts.
 `create_task` or `update_task` setting `when-ready` must declare `blocked_by` in the same call (`[]` declares none).
-A crewmate only files follow-ups, writes progress and reads; it never edits another task.
+A crewmate files follow-ups, writes progress and reads; it can maintain the native task for a Gmail thread only through the account and project grant in [Native Gmail thread tasks](../docs/integrations.md#native-gmail-thread-tasks), never by editing an arbitrary task.
 `internal_step`, `doer`, `basis`, `result_schema`, `branch_from`, `start_at_approval` and `needs_merge` are the first mate's declarations; the host stores and checks typed facts and infers no judgment from titles, kinds or words.
 The one exception is a step the app files when a merge card that listed it merges: the app marks it `internal_step` itself, from the typed fact that the captain clicked a merge, not the step (INF-4574).
 Overriding a soft hold needs the captain's words in that turn.

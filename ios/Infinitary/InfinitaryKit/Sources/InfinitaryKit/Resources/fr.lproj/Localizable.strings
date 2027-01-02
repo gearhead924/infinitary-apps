@@ -2321,6 +2321,7 @@
 "integrationsForgeSignInUseReason" = "Infinitary utilise votre connexion %1$@ pour vos projets là-bas.";
 "integrationsForgeSignInUseResult" = "Un jeton gardé uniquement dans la mémoire d’Infinitary";
 "integrationsForgeSignedIn" = "Connecté à %1$@.";
+"integrationsGmailThreadTask" = "Gérer les tâches des fils Gmail";
 "integrationsGoogleAccountGone" = "Ce compte Google n'est plus connecté.";
 "integrationsGoogleAccountTaken" = "%1$@ est déjà connecté. Sur la page de Google, choisissez le compte à ajouter.";
 "integrationsGoogleAgentOn" = "Google accepte désormais votre client.";

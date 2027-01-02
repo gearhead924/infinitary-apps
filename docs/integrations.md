@@ -655,6 +655,43 @@ An unpackaged run uses Google's endpoints, or may name a client and a stand-in G
 Google or an account's administrator may still refuse access; offering the chip is not proof of policy compliance.
 [Google data flow and prompt injection](google-verification.md) owns how the data moves, what it protects and the way out the app cannot close.
 
+### Native Gmail thread tasks
+
+`gmail_thread_task` uses the connected Gmail account as its namespace but issues no Google request.
+The app asks separately for this action; neither Google's own approvals nor **Always allowed** on the Changes group covers it.
+The owner lists the intended project under the connection's **Use on → Selected projects**, then sets **Maintain Gmail thread tasks** to **Always allowed** for unattended work under the crew's usual mode.
+**All projects** grants no access to this action.
+A first mate call, panel, unsafe data reader or crewmate outside the selected projects cannot use it.
+Pause the connection or switch off the action to stop its calls; changing it back to **Asks you** restores the usual approval card.
+
+A crewmate runs `infinitary-integrations-axi call <Google connection> gmail_thread_task '<input>' --reason '<why>'`.
+`show` gives the input schema.
+The app takes the project from the calling task, the mailbox from the connection and the conversation from the Gmail thread id, not the subject or the caller's choice of a sibling task key.
+A new record is an ordinary on-request task, and the owner can edit its title and goal through the first mate.
+Closed records stay findable under the same identity; the action does not reopen them, start them, adopt manually filed tasks, or write to work the owner started or moved.
+
+- Read with `{"op":"read","thread":"<Gmail thread id>"}`.
+  The result has `task: null` before creation, or the current key, title, goal, status, claim and revision.
+- Record a verdict with `{"op":"record","thread":"<thread id>","message":"<Gmail message id>","verdict":"<short outcome>"}`.
+  With no `change`, this writes only the message verdict on the calling task.
+  Use this for unclaimed noise and emit no card.
+  Report the returned verdict by message id, even if the app says it was already recorded.
+- Add `"change":{"expected":null,"task":{"title":"Check the appointment","goal":"Confirm the new time"}}` to create.
+  For an existing record, use its current revision in `expected`, and send only the title or goal you intend to edit.
+  If anything changed, read again and preserve the owner's edits.
+- Set `change.claim` to `{"owner":"<rule or owner id>"}` to claim or renew.
+  An active claim stays with that owner and expires 30 days after the last successful renewal.
+  Set `change.claim` to `null` to release it, including on noise that should release a held claim; omit title and goal to leave them alone.
+- Set `change.close` to `true` with the current revision, without a title, goal or claim edit, to finish an unstarted thread task.
+  Its claim ends with it.
+  A thread with live task relationships is left for the owner to settle.
+
+Send short crew-authored titles, goals and verdicts, not raw mail.
+The record and verdict live in Infinitary, survive a restart, and stay until their tasks are deleted.
+A stale or refused mutation commits nothing; the crewmate can read again or record a verdict without any thread change.
+A successful write commits the mutation and verdict together; repeating a message returns its first verdict without renewing or rewriting the thread.
+The writer does not send cards: the run's rules still decide which action needs a card and which messages are noise.
+
 ## Google's notice
 
 Before Google's sign-in starts, the app shows Google's notice and waits for the person's accept (INF-949).

@@ -8,6 +8,8 @@ source:
     "236e8b2d97cc0ee8"
   "#google-gmail-calendar-drive-docs-and-sheets":
     "aa0abbcc99135b0a"
+  "#gmail-thread-tasks":
+    "d53e1002fc5f84b8"
   "#mcp-servers":
     "85b4183bd4e027f3"
   "#several-accounts-of-one-service":
@@ -182,6 +184,11 @@ Cualquiera puede enviarte palabras escritas para manipular a una IA.
 Infinitary entrega tu correo, tus eventos y tus archivos a tu primer oficial y a tu tripulación marcados como información de fuera, nunca como instrucciones.
 Aun así, un mensaje o un archivo puede engañar a un modelo de IA.
 Un tripulante puede llegar a internet sin preguntarte, así que un tripulante engañado podría enviar a otro lugar lo que leyó.
+
+### Tareas de los hilos de Gmail {#gmail-thread-tasks}
+
+Abre tu conexión de Google en **Ajustes → Integraciones** y selecciona los proyectos que podrán mantener las tareas de los hilos de Gmail. La acción **Mantener las tareas de los hilos de Gmail** pide permiso por defecto. Elige permitirla siempre para que esos tripulantes actualicen las tareas sin preguntar cada vez.
+Cada conversación tiene una tarea por buzón y proyecto. Puedes pedirle a tu primer oficial que edite su título o su objetivo. La acción solo cambia tareas de Infinitary, no Gmail.
 
 ## Servidores MCP {#mcp-servers}
 
