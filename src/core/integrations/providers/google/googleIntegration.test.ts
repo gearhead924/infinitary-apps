@@ -184,12 +184,19 @@ describe("Google as an integration", () => {
         account: STAND_IN_ACCOUNT,
         health: "ok",
         // INF-10361, the captain's answer "Reads and changes: Infinitary asks only before sends":
-        // reads and changes start at Always allowed, drawn as Google asks; only the send asks.
+        // Google's own reads and changes start at Always allowed, drawn as Google asks.
         asker: "Google",
         actions: [
           ...["search_mail", "read_message", "save_attachment"].map(readAllowed),
           ...["label_message", "draft_message"].map(changeAllowed),
           expect.objectContaining({ name: "send_message", effect: "sends", rule: "ask" }),
+          expect.objectContaining({
+            name: "gmail_thread_task",
+            effect: "changes",
+            rule: "ask",
+            destructive: true,
+            enabled: true,
+          }),
           ...["list_calendars", "list_events", "read_event", "free_busy"].map(readAllowed),
           ...["create_event", "update_event"].map(changeAllowed),
           ...["search_files", "read_file", "save_file"].map(readAllowed),
