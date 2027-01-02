@@ -389,6 +389,101 @@ it("loads a labelled release into the production crewmate without serving its an
   } finally {
     await host.close();
   }
+  const priorFixture = {
+    ...fixture,
+    seed: { ...fixture.seed, threads: { "Threads/example.md": "Synthetic prior fixture" } },
+  };
+  writeFileSync(join(root, "tests/eval/cases/shoot-planning.json"), JSON.stringify(priorFixture));
+  git("add", ".");
+  git("commit", "-m", "test: prepare prior thread fixture");
+  const priorCommit = git("rev-parse", "HEAD");
+  git("tag", "household-prior");
+  const prior = buildHouseholdEvaluation({
+    repository: root,
+    tag: "household-prior",
+    commit: priorCommit,
+    corpusCommit: priorCommit,
+    today: "2026-10-26",
+    account: "ada@example.invalid",
+  });
+  const priorHost = await prior.evaluation.host(
+    prior.evaluation.cases[0]!,
+    scratchDir("household-prior-thread-"),
+    { provider: "openai-codex", id: "fixture" },
+    [],
+  );
+  try {
+    const journal = (priorHost.state() as unknown as { google: { observation: unknown } }).google
+      .observation;
+    expect(prior.preflight.cases[0]?.gaps).toContain("prior-thread-fixture");
+    expect(prior.compareMail(caseId, journal)).toEqual({ status: "unscorable" });
+    expect(prior.compareCalendar(caseId, journal)).toEqual({ status: "unscorable" });
+  } finally {
+    await priorHost.close();
+  }
+  const priorMap = {
+    schema: "task-threads.prior-thread-mapping/v1",
+    release_binding: { rules_commit: priorCommit },
+    corpus_binding: { case_count: 1 },
+    cases: [
+      {
+        case_id: fixture.id,
+        case_now: fixture.now,
+        trigger_source: "gmail",
+        legacy_prior_records: [{ path: "Threads/example.md" }],
+        native_event_identity: { kind: "gmail_message", use_gmail_thread_task: true },
+        native_prior_thread_identity: { kind: "gmail_thread_task" },
+        claim: { has_gmail_claim: true },
+      },
+    ],
+  };
+  const mappingFile = join(scratchDir("household-prior-map-"), "mapping.json");
+  writeFileSync(mappingFile, JSON.stringify(priorMap));
+  const draftCli = spawnSync(
+    process.execPath,
+    [
+      "scripts/evals/household-preflight.ts",
+      "--repository",
+      root,
+      "--commit",
+      priorCommit,
+      "--corpus-commit",
+      priorCommit,
+      "--today",
+      "2026-10-26",
+      "--prior-mapping",
+      mappingFile,
+    ],
+    { encoding: "utf8", env: hostEnv() },
+  );
+  expect(draftCli.status).toBe(2);
+  const draftOutput = JSON.parse(draftCli.stdout);
+  expect(draftOutput.complete).toBe(false);
+  expect(draftOutput.rulesCommit).toBe(priorCommit);
+  expect(draftOutput.corpusCommit).toBe(priorCommit);
+  expect(draftOutput.priorMapping).toEqual({ mapped: 1, unmatched: 0, scorable: false });
+  expect(draftOutput.corpusDigest).toMatch(/^[0-9a-f]{64}$/);
+  expect(draftCli.stdout).not.toContain(fixture.id);
+  expect(draftCli.stdout).not.toContain("Threads/example.md");
+  const emptyTagCli = spawnSync(
+    process.execPath,
+    [
+      "scripts/evals/household-preflight.ts",
+      "--repository",
+      root,
+      "--tag",
+      "",
+      "--commit",
+      priorCommit,
+      "--corpus-commit",
+      priorCommit,
+      "--today",
+      "2026-10-26",
+    ],
+    { encoding: "utf8", env: hostEnv() },
+  );
+  expect(emptyTagCli.status).toBe(2);
+  expect(emptyTagCli.stdout).toBe("");
   mkdirSync(join(root, "household/tools"), { recursive: true });
   writeFileSync(join(root, "household/tools/status"), "fixture tool\n");
   const namedFixture = {

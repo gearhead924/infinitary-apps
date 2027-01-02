@@ -8,6 +8,7 @@ type Gap =
   | "native-message-verdict"
   | "rolling-thread-claims"
   | "native-thread-effects"
+  | "prior-thread-fixture"
   | "release-tools"
   | "thread-store"
   | "thread-negative-audit"
@@ -38,6 +39,8 @@ export function householdPreflight(
         (!Array.isArray(scoring.expect.forbid) || scoring.expect.forbid.length > 0)
       )
         gaps.push("forbidden-call-audit");
+      if (Object.hasOwn(seed, "threads") && (seed.threads === null || typeof seed.threads !== "object" || Array.isArray(seed.threads) || Object.keys(seed.threads).length > 0))
+        gaps.push("prior-thread-fixture");
       const thread = scoring.expect.thread;
       if (typeof thread === "string" && thread !== "none")
         gaps.push("thread-store", "native-thread-effects");

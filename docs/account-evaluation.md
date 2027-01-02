@@ -43,7 +43,11 @@ Output folders within either real app profile are refused, so use a scratch loca
 
 `pnpm eval:household-preflight --repository DIR --tag TAG --commit FULL_COMMIT --corpus-commit FULL_COMMIT --today YYYY-MM-DD` checks the supplied household release and labelled corpus without opening a model session.
 The release tag must resolve to the supplied release commit; the corpus commit is a separate input.
-The command prints only aggregate coverage gaps and exits with status 2 while the household oracle is incomplete.
+Omit `--tag` to inspect an untagged rules commit without treating it as a release.
+Draft preflight reports a SHA-256 digest of the sorted corpus file paths and bytes, using length-prefixed names and contents.
+`--prior-mapping FILE` checks the mapping's case identities, clocks, thread paths and trigger types against those inputs and reports aggregate matches only.
+A match is not a complete prior-thread fixture or a case score; all prior-thread cases remain unscorable until their fixture state is reproduced.
+The command prints aggregate diagnostics and the draft corpus digest, and exits with status 2 while the household oracle is incomplete.
 It does not write a result or receipt.
 
 For a no-model run sheet, select `--module scripts/evals/household.ts` with `pnpm eval:accounts` and set `INFINITARY_HOUSEHOLD_REPOSITORY`, `INFINITARY_HOUSEHOLD_RELEASE_TAG`, `INFINITARY_HOUSEHOLD_RELEASE_COMMIT`, `INFINITARY_HOUSEHOLD_CORPUS_COMMIT`, `INFINITARY_HOUSEHOLD_TODAY` and `INFINITARY_HOUSEHOLD_ACCOUNT`.

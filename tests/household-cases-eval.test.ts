@@ -183,3 +183,19 @@ it("flags card expectations until the negative card audit is complete", () => {
   expect(result.cases[0]?.status).toBe("unscorable");
   expect(result.cases[0]?.gaps).toContain("card-audit");
 });
+
+it("flags unsupported prior thread fixtures even for no-thread cases", () => {
+  const base = {
+    id: "prior-thread",
+    now: "2026-10-26T09:00",
+    event: { source: "gmail", subject: "Fixture", body: "Example" },
+    label: { needs: 0, owners: [] },
+    expect: { thread: "none" },
+  };
+  for (const threads of [{ "Threads/example.md": "Synthetic prior fixture" }, [], null]) {
+    const [prepared] = prepareHouseholdCases([{ ...base, seed: { threads } }], "2026-10-26");
+    expect(householdPreflight([prepared!]).cases[0]?.gaps).toContain("prior-thread-fixture");
+  }
+  const [empty] = prepareHouseholdCases([{ ...base, seed: { threads: {} } }], "2026-10-26");
+  expect(householdPreflight([empty!]).cases[0]?.gaps).not.toContain("prior-thread-fixture");
+});

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { hostEnv } from "../../src/core/hostEnv.ts";
 
@@ -45,21 +46,33 @@ function jsonFile(repository: string, commit: string, path: string): unknown {
   }
 }
 
-export function readHouseholdRelease(
-  repository: string,
-  tag: string,
-  commit: string,
-  corpusCommit: string,
-) {
-  if (!COMMIT.test(commit) || !COMMIT.test(corpusCommit) || !TAG.test(tag))
-    throw new Error("Name a release tag and full release and corpus commit IDs");
-  git(repository, ["check-ref-format", `refs/tags/${tag}`]);
-  const actual = git(repository, ["rev-parse", "--verify", `refs/tags/${tag}^{commit}`]).trim();
-  if (actual !== commit) throw new Error("The release tag does not name the evaluated commit");
+export function readHouseholdDraft(repository: string, commit: string, corpusCommit: string) {
+  if (!COMMIT.test(commit) || !COMMIT.test(corpusCommit))
+    throw new Error("Name full rules and corpus commit IDs");
+  git(repository, ["cat-file", "-e", `${commit}^{commit}`]);
   git(repository, ["cat-file", "-e", `${corpusCommit}^{commit}`]);
+  const corpusFiles = tree(repository, corpusCommit, "tests/eval").sort((a, b) =>
+    Buffer.compare(Buffer.from(a.path, "utf8"), Buffer.from(b.path, "utf8")),
+  );
+  const digest = createHash("sha256");
+  for (const entry of corpusFiles) {
+    let bytes: Buffer;
+    try {
+      bytes = execFileSync("git", ["-C", repository, "show", `${corpusCommit}:${entry.path}`], {
+        env: hostEnv(), maxBuffer: MAX_FILE, stdio: ["ignore", "pipe", "pipe"],
+      });
+    } catch {
+      throw new Error("Could not read the named evaluation release or corpus");
+    }
+    const name = Buffer.from(entry.path, "utf8");
+    const lengths = Buffer.alloc(8);
+    lengths.writeUInt32BE(name.length, 0);
+    lengths.writeUInt32BE(bytes.length, 4);
+    digest.update(lengths).update(name).update(bytes);
+  }
   const rules = tree(repository, commit, "household/AGENTS.md");
   if (rules.length !== 1 || rules[0]!.path !== "household/AGENTS.md")
-    throw new Error("The tagged release has no regular household rules file");
+    throw new Error("The rules commit has no regular household rules file");
   const tools = tree(repository, commit, "household/tools");
   if (tools.some(({ path }) => !path.startsWith("household/tools/")))
     throw new Error("The tagged tools must be regular files in the tools directory");
@@ -74,9 +87,9 @@ export function readHouseholdRelease(
   if (weights.length !== 1 || weights[0]!.path !== "tests/eval/weights.json")
     throw new Error("The corpus has no regular weights file");
   return {
-    tag,
     commit,
     corpusCommit,
+    corpusDigest: digest.digest("hex"),
     rules: file(repository, commit, rules[0]!.path),
     tools: tools.map(({ path }) => path),
     cases: cases.map(({ path }) => jsonFile(repository, corpusCommit, path)),
@@ -88,4 +101,18 @@ export function readHouseholdRelease(
     ),
     weights: jsonFile(repository, corpusCommit, weights[0]!.path),
   };
+}
+
+export function readHouseholdRelease(
+  repository: string,
+  tag: string,
+  commit: string,
+  corpusCommit: string,
+) {
+  if (!COMMIT.test(commit) || !COMMIT.test(corpusCommit) || !TAG.test(tag))
+    throw new Error("Name a release tag and full release and corpus commit IDs");
+  git(repository, ["check-ref-format", `refs/tags/${tag}`]);
+  const actual = git(repository, ["rev-parse", "--verify", `refs/tags/${tag}^{commit}`]).trim();
+  if (actual !== commit) throw new Error("The release tag does not name the evaluated commit");
+  return { tag, ...readHouseholdDraft(repository, commit, corpusCommit) };
 }

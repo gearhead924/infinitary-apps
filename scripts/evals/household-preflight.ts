@@ -1,3 +1,4 @@
+import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { openModuleRunner, REPO_ROOT } from "../moduleRunner.ts";
@@ -8,26 +9,26 @@ const { values } = parseArgs({
     tag: { type: "string" },
     commit: { type: "string" },
     "corpus-commit": { type: "string" },
+    "prior-mapping": { type: "string" },
     today: { type: "string" },
     help: { type: "boolean" },
   },
 });
 if (values.help) {
   console.log(
-    "Check household evaluation coverage without a model call or receipt.\n--repository DIR --tag TAG --commit FULL_COMMIT --corpus-commit FULL_COMMIT --today YYYY-MM-DD\nOnly aggregate gaps are printed; incomplete coverage exits with status 2.",
+    "Check household evaluation coverage without a model call or receipt.\n--repository DIR [--tag TAG] --commit FULL_COMMIT --corpus-commit FULL_COMMIT --today YYYY-MM-DD [--prior-mapping FILE]\nOnly aggregate diagnostics and the draft digest are printed; incomplete coverage exits with status 2.",
   );
 } else {
   const runner = await openModuleRunner();
   try {
     if (
       !values.repository ||
-      !values.tag ||
       !values.commit ||
       !values["corpus-commit"] ||
       !values.today
     )
       throw new Error("Missing input");
-    const { readHouseholdRelease } = await runner.import<typeof import("./householdRelease.ts")>(
+    const { readHouseholdDraft, readHouseholdRelease } = await runner.import<typeof import("./householdRelease.ts")>(
       join(REPO_ROOT, "scripts/evals/householdRelease.ts"),
     );
     const { prepareHouseholdCases } = await runner.import<typeof import("./householdCases.ts")>(
@@ -36,12 +37,22 @@ if (values.help) {
     const { householdPreflight } = await runner.import<typeof import("./householdPreflight.ts")>(
       join(REPO_ROOT, "scripts/evals/householdPreflight.ts"),
     );
-    const input = readHouseholdRelease(
-      values.repository,
-      values.tag,
-      values.commit,
-      values["corpus-commit"],
-    );
+    const input = values.tag !== undefined
+      ? readHouseholdRelease(values.repository, values.tag, values.commit, values["corpus-commit"])
+      : readHouseholdDraft(values.repository, values.commit, values["corpus-commit"]);
+    let priorMapping: { mapped: number; unmatched: number; scorable: false } | undefined;
+    if (values["prior-mapping"]) {
+      const path = values["prior-mapping"];
+      if (statSync(path).size > 1024 * 1024) throw new Error("Invalid mapping");
+      const mapping: unknown = JSON.parse(readFileSync(path, "utf8"));
+      const { inspectPriorMapping } = await runner.import<typeof import("./householdPriorMapping.ts")>(
+        join(REPO_ROOT, "scripts/evals/householdPriorMapping.ts"),
+      );
+      const { mapped, unmatched, scorable } = inspectPriorMapping(
+        mapping, input.cases, input.commit, input.corpusDigest,
+      );
+      priorMapping = { mapped, unmatched, scorable };
+    }
     const result = householdPreflight(prepareHouseholdCases(input.cases, values.today), {
       releaseTools: input.tools.length > 0,
     });
@@ -55,6 +66,8 @@ if (values.help) {
         gaps,
         modelCalls: 0,
         receiptCreated: false,
+        ...(values.tag === undefined ? { rulesCommit: input.commit, corpusCommit: input.corpusCommit, corpusDigest: input.corpusDigest } : {}),
+        ...(priorMapping ? { priorMapping } : {}),
       }),
     );
     process.exitCode = 2;

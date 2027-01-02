@@ -235,7 +235,7 @@ export function buildHouseholdEvaluation(options: {
       if (
         !fixture ||
         preflight.cases[index]?.gaps.some(
-          (gap) => gap === "release-tools" || gap === "calendar-ownership",
+          (gap) => gap === "release-tools" || gap === "calendar-ownership" || gap === "prior-thread-fixture",
         ) ||
         !seededMailMatches(journal, fixture) ||
         !seededCalendarMatches(journal, fixture)
@@ -252,7 +252,7 @@ export function buildHouseholdEvaluation(options: {
         !scoring ||
         !object(scoring.label) ||
         preflight.cases[index]?.gaps.some(
-          (gap) => gap === "release-tools" || gap === "calendar-ownership",
+          (gap) => gap === "release-tools" || gap === "calendar-ownership" || gap === "prior-thread-fixture",
         ) ||
         !seededMailMatches(journal, fixture) ||
         !seededCalendarMatches(journal, fixture)

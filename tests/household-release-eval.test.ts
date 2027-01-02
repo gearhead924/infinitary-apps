@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
-import { readHouseholdRelease } from "../scripts/evals/householdRelease";
+import { readHouseholdDraft, readHouseholdRelease } from "../scripts/evals/householdRelease";
 import { SHOOT_EVENT } from "./helpers/calendarStandIn";
 import { scratchDir } from "./helpers/scratchDirs";
 
@@ -46,6 +46,18 @@ it("binds household rules to the named tag and keeps the corpus at its own commi
   expect(input.tools).toEqual(["household/tools/status"]);
   expect(input.cases).toEqual([fixture]);
   expect(input.vault["studio.md"]).toBe(SHOOT_EVENT.description);
+  const draft = readHouseholdDraft(root, release, corpus);
+  expect(draft.rules).toBe(input.rules);
+  expect(draft.corpusDigest).toMatch(/^[0-9a-f]{64}$/);
+  expect(draft.corpusDigest).toBe(input.corpusDigest);
+  writeFileSync(join(root, "tests/eval/cases/shoot-planning.json"), JSON.stringify(fixture) + "\n");
+  git("add", "tests/eval/cases/shoot-planning.json");
+  git("commit", "-m", "test: change corpus bytes");
+  const changedCorpus = git("rev-parse", "HEAD");
+  expect(readHouseholdDraft(root, release, changedCorpus).corpusDigest).not.toBe(
+    draft.corpusDigest,
+  );
+  expect(() => readHouseholdDraft(root, "not-a-full-commit", corpus)).toThrow();
   expect(() => readHouseholdRelease(root, "household-v1", corpus, corpus)).toThrow("does not name");
   expect(() => readHouseholdRelease(root, "", release, corpus)).toThrow("release tag");
 
