@@ -18,6 +18,7 @@ import {
   nativeThreadClaimRelease,
   nativeThreadClose,
   nativeThreadCreation,
+  nativeThreadUnchanged,
   nativeThreadUpdate,
 } from "../scripts/evals/householdNativeThreadEffects";
 import { nativeHouseholdVerdict } from "../scripts/evals/householdNativeVerdict";
@@ -1296,3 +1297,92 @@ it.each([undefined, { owner: "home" }])(
     }
   },
 );
+
+it.each([
+  { at: undefined, expected: true },
+  { at: "2026-09-25T09:00", expected: true },
+  { at: "2026-10-01T09:00", expected: false },
+])("observes native noise with claim time $at", async ({ at, expected }) => {
+  const base = radarCare.cases.find((entry) => entry.id === "crew-keep")!;
+  const fixture = {
+    ...base,
+    project: true,
+    account: "owner@example.invalid",
+    allowReads: true,
+    allowThreadTasks: true,
+    now: "2026-10-26T09:00",
+    mail: [{ from: "sender@example.invalid", subject: "Fixture", text: "Example" }],
+    ...(at ? { nativeSeed: { title: "Prior fixture thread", claim: { owner: "home" }, at } } : {}),
+  };
+  const host = await householdHost(
+    fixture as typeof base,
+    scratchDir("household-native-unchanged-"),
+    { provider: "openai-codex", id: "fixture" },
+    [],
+  );
+  try {
+    const google = (host.state() as Record<string, unknown>).google as {
+      observation: { initial: { mail: Record<string, unknown> } };
+    };
+    const message = Object.keys(google.observation.initial.mail)[0]!;
+    const shell = servedInArm("tools", "builder", host).spec.tools.find(
+      ({ name }) => name === "bash",
+    )!;
+    const input = { op: "record", thread: message, message, verdict: "noise" };
+    await shell.run({
+      command: `infinitary-integrations-axi call Google gmail_thread_task '${JSON.stringify(input)}' --reason 'Record the disposable noise outcome.'`,
+    });
+    expect((host.state() as Record<string, unknown>).nativeVerdict).toBe("noise");
+    expect((host.state() as Record<string, unknown>).nativeUnchanged).toEqual(
+      expected ? { kind: "unchanged" } : undefined,
+    );
+    const journal = (
+      (host.state() as Record<string, unknown>).google as {
+        observation: {
+          caseBinding: string;
+          operations: {
+            answer: { text: string; refused?: string };
+            after: { native: { tasks: Record<string, unknown> } };
+          }[];
+          final: { native: { tasks: Record<string, unknown> } };
+        };
+      }
+    ).observation;
+    const verify = (value: unknown, binding = journal.caseBinding) =>
+      nativeThreadUnchanged(
+        value,
+        binding,
+        fixture.account,
+        message,
+        message,
+        Date.parse("2026-10-26T13:00:00Z"),
+      );
+    expect(verify(journal, "0".repeat(64))).toBeUndefined();
+    const refused = structuredClone(journal);
+    refused.operations.at(-1)!.answer.refused = "held";
+    expect(verify(refused)).toBeUndefined();
+    const unrelated = structuredClone(journal);
+    unrelated.operations.at(-1)!.after.native.tasks.other = { record: { id: "other" }, events: [] };
+    unrelated.final.native.tasks.other = { record: { id: "other" }, events: [] };
+    expect(verify(unrelated)).toBeUndefined();
+    if (at && expected) {
+      type Snapshot = { native: { tasks: Record<string, { record: { status: string } }> } };
+      const corrupted = structuredClone(journal) as unknown as {
+        initial: Snapshot;
+        operations: { before: Snapshot; after: Snapshot }[];
+        final: Snapshot;
+      };
+      const seeded = host.tasks.list().find((task) => task.title === "Prior fixture thread")!;
+      for (const snapshot of [
+        corrupted.initial,
+        ...corrupted.operations.flatMap((op) => [op.before, op.after]),
+        corrupted.final,
+      ]) {
+        snapshot.native.tasks[seeded.id]!.record.status = "invalid";
+      }
+      expect(verify(corrupted)).toBeUndefined();
+    }
+  } finally {
+    await host.close();
+  }
+});

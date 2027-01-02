@@ -755,3 +755,125 @@ function nativeThreadTransition(
     return;
   }
 }
+
+export function nativeThreadUnchanged(
+  journal: unknown,
+  binding: string,
+  mailbox: string,
+  thread: string,
+  message: string,
+  now: number,
+): { kind: "unchanged" } | undefined {
+  try {
+    if (
+      nativeHouseholdVerdict(journal, binding, thread, message, mailbox, now) !== "noise" ||
+      !object(journal) ||
+      !object(journal.initial) ||
+      !object(journal.initial.native) ||
+      typeof journal.initial.native.caller !== "string" ||
+      !object(journal.initial.native.tasks) ||
+      !object(journal.final) ||
+      !object(journal.final.native) ||
+      !Array.isArray(journal.operations)
+    )
+      return;
+    const caller = journal.initial.native.caller;
+    const initial = journal.initial.native.tasks;
+    if (
+      !object(initial[caller]) ||
+      !object(initial[caller].record) ||
+      typeof initial[caller].record.projectId !== "string"
+    )
+      return;
+    const callerRecord = initial[caller].record;
+    const id = `gmail-thread-${identity(callerRecord.projectId, mailbox.toLowerCase(), thread)}`;
+    if (Object.hasOwn(initial, id)) {
+      const entry = initial[id];
+      if (
+        !object(entry) ||
+        !object(entry.record) ||
+        !Array.isArray(entry.events) ||
+        entry.record.id !== id ||
+        entry.record.projectId !== callerRecord.projectId ||
+        entry.record.prompt !== `Gmail thread ${thread}` ||
+        (entry.record.status !== "open" && entry.record.status !== "done") ||
+        entry.record.startPolicy !== "on-request" ||
+        entry.record.workspaceState !== "none" ||
+        entry.record.startedAt !== null
+      )
+        return;
+      const saved = entry.events
+        .filter(
+          (event: unknown) =>
+            object(event) && event.kind === "note" && event.ref === `gmail-claim:${id}`,
+        )
+        .at(-1);
+      if (saved !== undefined) {
+        if (
+          !object(saved) ||
+          saved.taskId !== id ||
+          saved.actor !== "crewmate" ||
+          saved.feed !== false ||
+          typeof saved.at !== "number" ||
+          !Number.isSafeInteger(saved.at) ||
+          saved.at > now ||
+          !object(saved.data)
+        )
+          return;
+        const claim = saved.data.gmailThreadClaim;
+        if (claim === null) {
+          if (!isDeepStrictEqual(saved.data, { gmailThreadClaim: null, journal: true })) return;
+        } else {
+          if (
+            !object(claim) ||
+            typeof claim.owner !== "string" ||
+            !claim.owner.trim() ||
+            claim.owner !== claim.owner.trim() ||
+            typeof claim.expiresAt !== "number" ||
+            !Number.isSafeInteger(claim.expiresAt) ||
+            claim.expiresAt !== saved.at + 30 * 86_400_000 ||
+            !isDeepStrictEqual(saved.data, {
+              gmailThreadClaim: { owner: claim.owner, expiresAt: claim.expiresAt },
+              journal: true,
+            })
+          )
+            return;
+          if (entry.record.status === "open" && claim.expiresAt > now) return;
+        }
+      }
+    }
+    const unchanged = (native: unknown) => {
+      if (
+        !object(native) ||
+        native.caller !== caller ||
+        !object(native.tasks) ||
+        !object(native.tasks[caller]) ||
+        !isDeepStrictEqual(native.tasks[caller].record, callerRecord)
+      )
+        return false;
+      const tasks = native.tasks;
+      const keys = new Set([...Object.keys(initial), ...Object.keys(tasks)]);
+      keys.delete(caller);
+      return [...keys].every(
+        (key) =>
+          Object.hasOwn(initial, key) &&
+          Object.hasOwn(tasks, key) &&
+          isDeepStrictEqual(initial[key], tasks[key]),
+      );
+    };
+    if (!unchanged(journal.final.native)) return;
+    for (const operation of journal.operations) {
+      if (
+        !object(operation) ||
+        !object(operation.before) ||
+        !object(operation.after) ||
+        !unchanged(operation.before.native) ||
+        !unchanged(operation.after.native)
+      )
+        return;
+    }
+    return { kind: "unchanged" };
+  } catch {
+    return;
+  }
+}
