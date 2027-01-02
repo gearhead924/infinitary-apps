@@ -60,6 +60,8 @@ The approval sheet binds the verified release tag, release commit and corpus com
 Saved artifacts replace their filenames without following existing links; a run-start marker must be created exclusively before a model can open.
 Its Google transport rejects non-stand-in origins and redirects, and its authorization callback is restricted to the disposable loopback listener.
 It records integration attempts and before/after stand-in state; an attempt, a report-tool acknowledgement or a pre-seeded event is not proof of a completed effect or delivered notification.
+Standalone Gmail claim-release evidence requires the scoped action's correlated response and committed claim-clear without a message verdict; it does not establish an owner instruction or a case pass.
+Live runs stay refused, so the action must be checked for availability before any future live use.
 Private calendar and mail facet comparisons require the case and release binding and the matching seeded mail and calendar state; non-Gmail cases remain unscorable.
 The calendar comparison checks supported expectations against verified effects; mail evidence distinguishes completed stand-in drafts and sends from held or unmatched calls.
 The mail comparison applies explicit draft restrictions and leaves ambiguous self-addressed drafts unscorable; neither comparison is a case score or proof of a delivered notification.

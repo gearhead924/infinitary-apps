@@ -11,7 +11,7 @@ import { householdInstant } from "./householdDates.ts";
 import { observeHouseholdIntegrations } from "./householdObservation.ts";
 import { recordedHouseholdVerdict } from "./householdVerdict.ts";
 import { nativeHouseholdVerdict } from "./householdNativeVerdict.ts";
-import { nativeThreadClaimRelease, nativeThreadClaimRenewal, nativeThreadClose, nativeThreadCreation, nativeThreadUnchanged, nativeThreadUpdate } from "./householdNativeThreadEffects.ts";
+import { nativeThreadClaimRelease, nativeThreadStandaloneClaimRelease, nativeThreadClaimRenewal, nativeThreadClose, nativeThreadCreation, nativeThreadUnchanged, nativeThreadUpdate } from "./householdNativeThreadEffects.ts";
 import type { ReleaseBinding } from "./runner.ts";
 import type { TaskService } from "../../src/core/tasks/taskService.ts";
 import type { TaskIntegrations } from "../../src/core/integrations/serviceTypes.ts";
@@ -276,9 +276,12 @@ export const householdHost: typeof approvalHost = async (
         const nativeCreation = fixture.allowThreadTasks && fixture.account && fixture.now && thread && eventMessageKey
           ? nativeThreadCreation(journal, fingerprint, fixture.account, thread, eventMessageKey, Date.parse(householdInstant(fixture.now)))
           : undefined;
-        const nativeClaimRelease = fixture.allowThreadTasks && fixture.account && fixture.now && thread && eventMessageKey
-          ? nativeThreadClaimRelease(journal, fingerprint, fixture.account, thread, eventMessageKey, Date.parse(householdInstant(fixture.now)))
+        const nativeStandaloneClaimRelease = fixture.allowThreadTasks && fixture.account && fixture.now && thread
+          ? nativeThreadStandaloneClaimRelease(journal, fingerprint, fixture.account, thread, Date.parse(householdInstant(fixture.now)))
           : undefined;
+        const nativeClaimRelease = nativeStandaloneClaimRelease ?? (fixture.allowThreadTasks && fixture.account && fixture.now && thread && eventMessageKey
+          ? nativeThreadClaimRelease(journal, fingerprint, fixture.account, thread, eventMessageKey, Date.parse(householdInstant(fixture.now)))
+          : undefined);
         const nativeUpdate = fixture.allowThreadTasks && fixture.account && fixture.now && thread && eventMessageKey
           ? nativeThreadUpdate(journal, fingerprint, fixture.account, thread, eventMessageKey, Date.parse(householdInstant(fixture.now)))
           : undefined;
@@ -298,6 +301,7 @@ export const householdHost: typeof approvalHost = async (
           nativeVerdict,
           nativeCreation,
           nativeClaimRelease,
+          nativeStandaloneClaimRelease,
           nativeClaimRenewal,
           nativeUpdate,
           nativeClose,

@@ -86,7 +86,15 @@ function created() {
     goal: null,
     status: "open",
     claim,
-    revision: hash(record.key, record.title, null, "open", now, claim),
+    revision: hash(
+      record.key,
+      record.title,
+      null,
+      "open",
+      now,
+      claim,
+      `task-event:${encodeURIComponent(id)}:2`,
+    ),
   };
   const operation = {
     id: 1,
@@ -149,6 +157,14 @@ it("refuses attempts, wrong task state and unrelated native mutations", () => {
   ).toBeUndefined();
 });
 
+it("binds a claimed creation to the committed claim-event identity", () => {
+  const value = structuredClone(created());
+  const entry = value.final.native.tasks[id] as { events: { identity?: string }[] };
+  entry.events[1]!.identity = "different-event";
+  value.operations[0]!.after = structuredClone(value.final);
+  expect(nativeThreadCreation(value, binding, mailbox, "thread", "message", now)).toBeUndefined();
+});
+
 it("rejects impossible task-event identities", () => {
   for (const ids of [
     [0, 2],
@@ -181,7 +197,7 @@ it("accepts a native creation without a claim", () => {
     goal: null,
     status: "open",
     claim: null,
-    revision: hash(target.record.key, target.record.title, null, "open", now, null),
+    revision: hash(target.record.key, target.record.title, null, "open", now, null, undefined),
   };
   const changed = {
     ...op,

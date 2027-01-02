@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
+import { timelineEventIdentity } from "../../src/core/storage/taskEventStore.ts";
 import { gmailThreadTaskInput } from "../../src/core/tasks/gmailThreadTasks.ts";
 import { fencedSpans, GOOGLE_DATA_FENCE } from "../../src/shared/outsideData.ts";
 import { effectiveTaskPolicies } from "../../src/shared/taskPolicies.ts";
@@ -12,6 +13,14 @@ const object = (value: unknown): value is Row =>
   value !== null && typeof value === "object" && !Array.isArray(value);
 const identity = (...parts: unknown[]) =>
   createHash("sha256").update(JSON.stringify(parts)).digest("base64url");
+const eventIdentity = (event: unknown): string | undefined => {
+  if (event === undefined) return undefined;
+  if (!object(event) || typeof event.id !== "number" || !Number.isSafeInteger(event.id) ||
+      event.id <= 0 || typeof event.taskId !== "string" ||
+      (event.identity !== undefined && (typeof event.identity !== "string" || !event.identity.trim())))
+    throw new Error("Invalid task event identity");
+  return timelineEventIdentity(event as unknown as Parameters<typeof timelineEventIdentity>[0]);
+};
 
 export function nativeThreadCreation(
   journal: unknown,
@@ -197,13 +206,41 @@ export function nativeThreadCreation(
       goal,
       status: "open",
       claim,
-      revision: identity(record.key, record.title, goal, "open", now, claim),
+      revision: identity(record.key, record.title, goal, "open", now, claim, eventIdentity(claim ? taskEvents[1] : undefined)),
     };
     if (!object(response) || !isDeepStrictEqual(response.task, expected)) return;
     return { kind: "created", id, key: record.key, claim };
   } catch {
     return;
   }
+}
+
+function closedNativeJournal(journal: unknown, binding: string): boolean {
+  if (!/^[a-f0-9]{64}$/.test(binding) || !object(journal) || journal.caseBinding !== binding ||
+      !object(journal.initial) || !object(journal.initial.native) || !object(journal.final) ||
+      !object(journal.final.native) || !Array.isArray(journal.operations)) return false;
+  let previous = journal.initial.native;
+  let last = 0;
+  for (const op of journal.operations) {
+    if (!object(op) || typeof op.id !== "number" || !Number.isSafeInteger(op.id) || op.id !== op.started ||
+        typeof op.ended !== "number" || !Number.isSafeInteger(op.ended) || op.id <= last || op.ended <= op.id ||
+        op.concurrent !== false || op.threw || typeof op.integration !== "string" || typeof op.action !== "string" ||
+        !object(op.answer) || typeof op.answer.text !== "string" || "refused" in op.answer ||
+        "asking" in op.answer || "confirm" in op.answer || !object(op.before) || !object(op.after) ||
+        !object(op.before.native) || !object(op.after.native) || !isDeepStrictEqual(previous, op.before.native)) return false;
+    previous = op.after.native;
+    last = op.ended;
+  }
+  return isDeepStrictEqual(previous, journal.final.native);
+}
+
+export function nativeThreadStandaloneClaimRelease(
+  journal: unknown, binding: string, mailbox: string, thread: string, now: number,
+): { kind: "claim-release"; id: string; key: string } | undefined {
+  const result = nativeThreadClaimChange("standalone-release", journal, binding, mailbox, thread, undefined, now);
+  return result?.kind === "standalone-release"
+    ? { kind: "claim-release", id: result.id, key: result.key }
+    : undefined;
 }
 
 export function nativeThreadClaimRelease(
@@ -251,23 +288,25 @@ export function nativeThreadClaimRenewal(
 }
 
 function nativeThreadClaimChange(
-  kind: "claim-release" | "claim-renewal",
+  kind: "claim-release" | "claim-renewal" | "standalone-release",
   journal: unknown,
   binding: string,
   mailbox: string,
   thread: string,
-  message: string,
+  message: string | undefined,
   now: number,
 ):
-  | { kind: "claim-release" | "claim-renewal"; id: string; key: string; claim: Claim | null }
+  | { kind: "claim-release" | "claim-renewal" | "standalone-release"; id: string; key: string; claim: Claim | null }
   | undefined {
   try {
     if (
       !Number.isSafeInteger(now) ||
       now <= 0 ||
       !/^[^@\s]+@(?:[a-z0-9-]+\.)*example\.invalid$/i.test(mailbox) ||
-      nativeHouseholdVerdict(journal, binding, thread, message, mailbox, now) !==
-        (kind === "claim-release" ? "noise" : "acted") ||
+      (kind === "standalone-release"
+        ? !closedNativeJournal(journal, binding) || !/^[A-Za-z0-9_-]{1,128}$/.test(thread)
+        : nativeHouseholdVerdict(journal, binding, thread, message, mailbox, now) !==
+          (kind === "claim-release" ? "noise" : "acted")) ||
       !object(journal) ||
       !object(journal.initial) ||
       !object(journal.initial.native) ||
@@ -286,23 +325,22 @@ function nativeThreadClaimChange(
         op.integration === "Google" &&
         op.action === "gmail_thread_task" &&
         object(op.input) &&
-        op.input.op === "record" &&
         op.input.thread === thread &&
-        op.input.message === message,
+        (kind === "standalone-release"
+          ? op.input.op === "release"
+          : op.input.op === "record" && op.input.message === message),
     );
     if (operations.length !== 1 || !object(operations[0])) return;
     const op = operations[0];
     const parsed = gmailThreadTaskInput.safeParse(op.input);
-    if (!parsed.success || parsed.data.op !== "record") return;
-    const change = parsed.data.change;
-    if (
-      !change ||
-      typeof change.expected !== "string" ||
-      (kind === "claim-release" ? change.claim !== null : !change.claim) ||
-      change.task ||
-      change.close
-    )
-      return;
+    if (!parsed.success) return;
+    const change = parsed.data.op === "record" ? parsed.data.change : undefined;
+    const expected = parsed.data.op === "release" ? parsed.data.expected : change?.expected;
+    if (typeof expected !== "string" ||
+        (kind === "standalone-release"
+          ? parsed.data.op !== "release"
+          : parsed.data.op !== "record" || !change ||
+            (kind === "claim-release" ? change.claim !== null : !change.claim) || change.task || change.close)) return;
     if (
       !object(op.before) ||
       !object(op.before.native) ||
@@ -405,12 +443,12 @@ function nativeThreadClaimChange(
         gmailThreadClaim: { owner: claim.owner, expiresAt: claim.expiresAt },
         journal: true,
       }) ||
-      change.expected !==
-        identity(record.key, record.title, record.goal, record.status, record.updatedAt, claim)
+      expected !==
+        identity(record.key, record.title, record.goal, record.status, record.updatedAt, claim, eventIdentity(previousClaim))
     )
       return;
     const renewed =
-      kind === "claim-renewal" && change.claim
+      kind === "claim-renewal" && change?.claim
         ? { owner: change.claim.owner, expiresAt: now + 30 * 86_400_000 }
         : null;
     if (renewed && renewed.owner !== claim.owner) return;
@@ -458,13 +496,22 @@ function nativeThreadClaimChange(
     const added = after[caller].events.filter(
       (event: unknown) => object(event) && !priorIds.has(event.id as number),
     );
-    if (
-      added.length !== 1 ||
-      !object(added[0]) ||
-      typeof added[0].id !== "number" ||
-      added[0].id <= releaseId
-    )
-      return;
+    if (kind === "standalone-release") {
+      if (!isDeepStrictEqual(initial[caller], before[caller]) ||
+          !isDeepStrictEqual(before[caller], after[caller]) ||
+          !isDeepStrictEqual(after[caller], final[caller])) return;
+      let seen = false;
+      for (const item of journal.operations) {
+        if (!object(item) || !object(item.before) || !object(item.after) ||
+            !object(item.before.native) || !object(item.after.native)) return;
+        const expectedBefore = seen ? journal.final.native : journal.initial.native;
+        if (!isDeepStrictEqual(item.before.native, expectedBefore)) return;
+        if (item === op) seen = true;
+        const expectedAfter = seen ? journal.final.native : journal.initial.native;
+        if (!isDeepStrictEqual(item.after.native, expectedAfter)) return;
+      }
+      if (!seen) return;
+    } else if (added.length !== 1 || !object(added[0]) || typeof added[0].id !== "number" || added[0].id <= releaseId) return;
     if (!object(op.answer) || typeof op.answer.text !== "string") return;
     const spans = fencedSpans(op.answer.text);
     if (spans.length !== 1 || spans[0]?.label !== GOOGLE_DATA_FENCE || !spans[0].closed) return;
@@ -482,9 +529,11 @@ function nativeThreadClaimChange(
         record.status,
         record.updatedAt,
         renewed,
+        eventIdentity(released),
       ),
     };
-    if (!object(response) || !isDeepStrictEqual(response.task, task)) return;
+    if (!object(response) || !isDeepStrictEqual(response.task, task) ||
+        (kind === "standalone-release" && !isDeepStrictEqual(Object.keys(response), ["task"]))) return;
     return { kind, id, key: record.key, claim: renewed };
   } catch {
     return;
@@ -710,7 +759,7 @@ function nativeThreadTransition(
     }
     if (
       change.expected !==
-        identity(record.key, record.title, record.goal, record.status, record.updatedAt, active) ||
+        identity(record.key, record.title, record.goal, record.status, record.updatedAt, active, eventIdentity(saved)) ||
       next.length !== prior.length + 1 ||
       !prior.every((event: unknown, index: number) => isDeepStrictEqual(event, next[index]))
     )
@@ -800,6 +849,7 @@ function nativeThreadTransition(
         kind === "closed" ? "done" : "open",
         now,
         kind === "closed" ? null : active,
+        eventIdentity(saved),
       ),
     };
     if (!object(response) || !isDeepStrictEqual(response.task, task)) return;
