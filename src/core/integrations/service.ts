@@ -554,7 +554,7 @@ export class IntegrationsService {
     const view = this.viewOf(now);
     const caller: IntegrationCaller = { kind: "task", taskId };
     const fits = nowSpec.input.safeParse(input).success && !this.consent.isReader(caller);
-    if (!fits || this.fileRefusal(caller, view.name, nowSpec)) return undefined;
+    if (!fits || this.callerRefusal(caller, now, view.name, nowSpec)) return undefined;
     return stillHeld(host, taskId, now.ref, nowSpec, placed.yes)
       ? { ...placed, row: now, view, spec: nowSpec }
       : undefined;
@@ -655,9 +655,10 @@ export class IntegrationsService {
         text: `That input does not fit ${view.name}'s ${spec.name}: ${zodRefusal(parsed.error, { input: inputValue, root: "input" })}`,
         refused: "invalid",
       };
-    const noFile = this.fileRefusal(caller, view.name, spec);
-    if (noFile) return { text: noFile, refused: "refused" };
-    return { row, view, spec, parsed: parsed.data };
+    const refused = this.callerRefusal(caller, row, view.name, spec);
+    return refused
+      ? { text: refused, refused: "refused" }
+      : { row, view, spec, parsed: parsed.data };
   }
 
   /**
@@ -813,8 +814,8 @@ export class IntegrationsService {
     // Before the click keeps any yes, so a limit saved while the ask waited holds.
     const outside = this.useOn.refused(caller, row);
     if (outside) return done({ kind: "refused", why: outside.text });
-    const noFile = this.fileRefusal(caller, view.name, spec);
-    if (noFile) return done({ kind: "refused", why: noFile });
+    const refused = this.callerRefusal(caller, row, view.name, spec);
+    if (refused) return done({ kind: "refused", why: refused });
     // The policy may have changed while the ask waited for the captain.
     const blocked = mcpRefusal(
       this.mcpPolicy(caller),
@@ -944,6 +945,8 @@ export class IntegrationsService {
       // Read again here, the one door to the place, whatever let the call this far.
       const outside = this.useOn.refused(caller, row);
       if (outside) return { answer: outside };
+      const local = this.useOn.projectActionRefusal(caller, row, action, reader);
+      if (local) return { answer: local };
       const called = await (confirmed
         ? row.binding.call(row.connection.id, action, input, caller, confirmed)
         : row.binding.call(row.connection.id, action, input, caller));
@@ -977,15 +980,19 @@ Do not repeat this call; read ${name} to check what happened first.`
   }
 
   /**
-   * Why an action that delivers a file cannot run for this caller: the
+   * Why a project-local action or one delivering a file cannot run: the
    * first mate has no folder to save into, and a task's computer may need
    * an update first. Undefined for every other action.
    */
-  private fileRefusal(
+  private callerRefusal(
     caller: IntegrationCaller,
+    row: Row,
     name: string,
     spec: IntegrationActionSpec,
   ): string | undefined {
+    if (spec.projectLocal)
+      return this.useOn.projectActionRefusal(caller, row, spec.name, this.consent.isReader(caller))
+        ?.text;
     if (spec.delivers !== "file") return undefined;
     if (this.consent.isReader(caller)) return READER_WORDS.file(name, spec.name);
     if (caller.kind === "firstmate")

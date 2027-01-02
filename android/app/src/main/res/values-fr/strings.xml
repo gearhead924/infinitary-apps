@@ -2789,6 +2789,7 @@
     <string name="integrationsForgeSignInUseReason">Infinitary utilise votre connexion %1$s pour vos projets là-bas.</string>
     <string name="integrationsForgeSignInUseResult">Un jeton gardé uniquement dans la mémoire d’Infinitary</string>
     <string name="integrationsForgeSignedIn">Connecté à %1$s.</string>
+    <string name="integrationsGmailThreadTask">Gérer les tâches des fils Gmail</string>
     <string name="integrationsGoogleAccountGone">Ce compte Google n\'est plus connecté.</string>
     <string name="integrationsGoogleAccountTaken">%1$s est déjà connecté. Sur la page de Google, choisissez le compte à ajouter.</string>
     <string name="integrationsGoogleAgentOn">Google accepte désormais votre client.</string>

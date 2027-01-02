@@ -2419,6 +2419,7 @@ object PhoneMessages {
     fun `integrationsForgeSignInUseReason`(`name`: String): String = PhoneWords.format("integrationsForgeSignInUseReason", listOf(`name`))
     fun `integrationsForgeSignInUseResult`(): String = PhoneWords.format("integrationsForgeSignInUseResult", listOf())
     fun `integrationsForgeSignedIn`(`name`: String): String = PhoneWords.format("integrationsForgeSignedIn", listOf(`name`))
+    fun `integrationsGmailThreadTask`(): String = PhoneWords.format("integrationsGmailThreadTask", listOf())
     fun `integrationsGoogleAccountGone`(): String = PhoneWords.format("integrationsGoogleAccountGone", listOf())
     fun `integrationsGoogleAccountTaken`(`account`: String): String = PhoneWords.format("integrationsGoogleAccountTaken", listOf(`account`))
     fun `integrationsGoogleAgentOn`(): String = PhoneWords.format("integrationsGoogleAgentOn", listOf())

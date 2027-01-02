@@ -2882,6 +2882,7 @@
     <string name="integrationsForgeSignInUseReason">Infinitary używa twojego logowania do %1$s dla twoich projektów tam.</string>
     <string name="integrationsForgeSignInUseResult">Token przechowywany tylko w pamięci Infinitary</string>
     <string name="integrationsForgeSignedIn">Zalogowano do %1$s.</string>
+    <string name="integrationsGmailThreadTask">Zarządzaj zadaniami wątków Gmaila</string>
     <string name="integrationsGoogleAccountGone">To konto Google nie jest już połączone.</string>
     <string name="integrationsGoogleAccountTaken">%1$s jest już połączone. Na stronie Google wybierz konto, które chcesz dodać.</string>
     <string name="integrationsGoogleAgentOn">Google przyjmuje już twojego klienta.</string>

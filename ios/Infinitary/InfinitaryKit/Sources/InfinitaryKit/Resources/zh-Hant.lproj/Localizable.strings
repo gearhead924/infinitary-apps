@@ -2321,6 +2321,7 @@
 "integrationsForgeSignInUseReason" = "Infinitary 為你在 %1$@ 上的專案使用你的 %1$@ 登入。";
 "integrationsForgeSignInUseResult" = "只保存在 Infinitary 記憶體中的權杖";
 "integrationsForgeSignedIn" = "已登入 %1$@。";
+"integrationsGmailThreadTask" = "管理 Gmail 對話工作";
 "integrationsGoogleAccountGone" = "該 Google 帳號已不再連線。";
 "integrationsGoogleAccountTaken" = "%1$@ 已連線。請在 Google 頁面上選擇你要新增的帳號。";
 "integrationsGoogleAgentOn" = "Google 現在接受你的用戶端了。";

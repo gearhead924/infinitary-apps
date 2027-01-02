@@ -99,9 +99,9 @@ export async function googleWorld(
   cleanup.push(() => {
     db.close();
   });
-  const tasks = new TaskService({ db, strict: true });
-  seedTask(tasks, { id: "task-1", title: "Answer Lena", status: "idle" });
   const clock = { now: Date.UTC(2026, 9, 22, 16) };
+  const tasks = new TaskService({ db, strict: true, now: () => clock.now });
+  seedTask(tasks, { id: "task-1", title: "Answer Lena", status: "idle" });
   // Google's clock is the app's, so mail arrives and events change at the time the test moved to.
   google.knobs.now = () => clock.now;
   const opened: string[] = [];
@@ -130,6 +130,7 @@ export async function googleWorld(
   const policy: { mcp: McpPolicy } = { mcp: NO_MCP_POLICY };
   const binding = googleIntegration({
     root: dir,
+    tasks,
     keys: keys.keys,
     ...(runClient && setup.client ? { client: setup.client } : {}),
     endpoints: setup.endpoints,
@@ -174,6 +175,7 @@ export async function googleWorld(
         : []),
     ],
     store: new IntegrationSettingsStore(dir),
+    projectOf: (taskId) => tasks.get(taskId)?.projectId ?? null,
     readers: { is: (taskId) => readers.has(taskId), holds: () => undefined },
     asks: {
       keep: (taskId, ask) => tasks.delivery.keepWriteAsk(taskId, ask),

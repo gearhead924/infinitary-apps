@@ -8,6 +8,8 @@ source:
     "236e8b2d97cc0ee8"
   "#google-gmail-calendar-drive-docs-and-sheets":
     "aa0abbcc99135b0a"
+  "#gmail-thread-tasks":
+    "d53e1002fc5f84b8"
   "#mcp-servers":
     "85b4183bd4e027f3"
   "#several-accounts-of-one-service":
@@ -182,6 +184,11 @@ Bất kỳ ai cũng có thể gửi cho bạn những lời được viết ra �
 Infinitary chuyển thư, sự kiện và tệp của bạn đến thuyền phó và thủy thủ đoàn, được đánh dấu là thông tin từ bên ngoài, không bao giờ là chỉ dẫn.
 Một thư hay một tệp vẫn có thể đánh lừa một mô hình AI.
 Một thủy thủ có thể truy cập internet mà không hỏi bạn, nên một thủy thủ bị đánh lừa có thể gửi những gì nó đã đọc đến nơi khác.
+
+### Tác vụ theo chuỗi thư Gmail {#gmail-thread-tasks}
+
+Trong **Cài đặt → Tích hợp**, mở kết nối Google rồi chọn các dự án được quản lý tác vụ theo chuỗi thư Gmail. Theo mặc định, thao tác **Quản lý tác vụ theo chuỗi thư Gmail** sẽ hỏi bạn. Chọn luôn cho phép để các thành viên tổ lái đó cập nhật tác vụ mà không phải hỏi mỗi lần.
+Mỗi cuộc trò chuyện có một tác vụ cho từng hộp thư và dự án. Bạn có thể nhờ phó thuyền trưởng sửa tiêu đề hoặc mục tiêu. Thao tác chỉ sửa tác vụ Infinitary, không thay đổi Gmail.
 
 ## Máy chủ MCP {#mcp-servers}
 

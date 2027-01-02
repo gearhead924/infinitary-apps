@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "id": "gmail-thread-task",
+      "kind": "feature",
+      "title": "Keep Gmail conversations in editable Infinitary tasks",
+      "body": "Let crewmates in selected projects keep one task per Gmail conversation. You can edit the task through your first mate. Each message keeps its own outcome, and the action never changes your mail.",
+      "area": "tasks",
+      "picture": {
+        "dark": "gmail-thread-task-dark.webp",
+        "light": "gmail-thread-task-light.webp",
+        "alt": "The Maintain Gmail thread tasks action in Google integration settings"
+      },
+      "docsSite": ["integrations"],
+      "provenance": { "origin": "change" }
+    }
+  ]
+}

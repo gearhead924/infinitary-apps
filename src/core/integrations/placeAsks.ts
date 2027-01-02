@@ -24,7 +24,7 @@ export function placeAsks(
   row: PlaceRow,
   spec: IntegrationActionSpec,
 ): boolean {
-  if (!row.binding.asksItself?.effects.includes(spec.effect)) return false;
+  if (spec.projectLocal || !row.binding.asksItself?.effects.includes(spec.effect)) return false;
   const chosen = reads.chosenAsks();
   return chosen !== undefined && !chosen[row.ref]?.includes(spec.name);
 }
@@ -74,7 +74,7 @@ export function chooseAsksAll(
   asks: boolean,
 ): void {
   const effects = row.binding.asksItself?.effects;
-  const chosen = specs.filter((spec) => effects?.includes(spec.effect));
+  const chosen = specs.filter((spec) => !spec.projectLocal && effects?.includes(spec.effect));
   if (!effects || chosen.length === 0) return;
   const read = store.chosenAsks();
   const all = read ?? {};

@@ -2321,6 +2321,7 @@
 "integrationsForgeSignInUseReason" = "يستخدم Infinitary تسجيل دخولك إلى %1$@ لمشاريعك هناك.";
 "integrationsForgeSignInUseResult" = "رمز يبقى في ذاكرة Infinitary فقط";
 "integrationsForgeSignedIn" = "تم تسجيل الدخول إلى %1$@.";
+"integrationsGmailThreadTask" = "إدارة مهام محادثات Gmail";
 "integrationsGoogleAccountGone" = "لم يعد حساب Google هذا متصلًا.";
 "integrationsGoogleAccountTaken" = "%1$@ متصل بالفعل. في صفحة Google، اختر الحساب الذي تريد إضافته.";
 "integrationsGoogleAgentOn" = "صارت Google تقبل عميلك.";

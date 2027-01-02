@@ -61,6 +61,7 @@ import { compactBrief, expandBrief, reportHash } from "./briefReceipt";
 import { admitUnderParent, type ContainerLoop, reopenHeldContainers } from "./containerParents";
 import { CrewFilings, type FileFollowupInput, type FileFollowupResult } from "./crewFilings";
 import { GateAllowances } from "./gateAllowances";
+import { type GmailThreadTaskInput, gmailThreadTask } from "./gmailThreadTasks";
 import { type KeptLoadRun, keepLoadRuns } from "./keptLoadRuns";
 import { ListedTasks } from "./listedTasks";
 import { readAheadLive } from "./liveReadAhead";
@@ -1099,6 +1100,11 @@ export class TaskService {
       record,
       record.repoId ? this.options.repos?.get(record.repoId) : undefined,
     );
+  }
+
+  /** Called by the Google integration after its project and action grants are checked. */
+  gmailThreadTask(caller: string, mailbox: string, input: GmailThreadTaskInput) {
+    return gmailThreadTask(this, this.writer, caller, mailbox, input);
   }
 
   /** Edit the plain fields of a record; one `note` event lists what changed (taskFieldEdits.ts). */

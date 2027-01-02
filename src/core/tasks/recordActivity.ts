@@ -85,13 +85,18 @@ export const ACTIVITY_PLACES: Record<TaskEventKind, ActivityPlace> = {
 };
 
 /**
- * One event's place: its kind's, except that a heavy run kept on its task
- * (`keptLoadRuns.ts`), a note, is evidence the Timeline tab reads.
+ * A note that keeps a heavy run or a Gmail thread claim is evidence, not an
+ * activity row.
  */
 export function activityPlaceOf(
   event: Pick<TaskEventView, "kind" | "data" | "ref">,
 ): ActivityPlace {
-  return keptLoadRunInEvent(event) ? "evidence" : ACTIVITY_PLACES[event.kind];
+  if (
+    keptLoadRunInEvent(event) ||
+    (event.kind === "note" && event.data?.gmailThreadClaim !== undefined)
+  )
+    return "evidence";
+  return ACTIVITY_PLACES[event.kind];
 }
 
 /**

@@ -2603,6 +2603,7 @@
     <string name="integrationsForgeSignInUseReason">Infinitary dùng đăng nhập %1$s của bạn cho các dự án của bạn ở đó.</string>
     <string name="integrationsForgeSignInUseResult">Một token chỉ được giữ trong bộ nhớ của Infinitary</string>
     <string name="integrationsForgeSignedIn">Đã đăng nhập vào %1$s.</string>
+    <string name="integrationsGmailThreadTask">Quản lý tác vụ theo chuỗi thư Gmail</string>
     <string name="integrationsGoogleAccountGone">Tài khoản Google đó không còn được kết nối.</string>
     <string name="integrationsGoogleAccountTaken">%1$s đã được kết nối. Trên trang của Google, hãy chọn tài khoản bạn muốn thêm.</string>
     <string name="integrationsGoogleAgentOn">Google hiện đã chấp nhận ứng dụng khách của bạn.</string>

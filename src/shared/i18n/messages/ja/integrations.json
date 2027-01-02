@@ -60,6 +60,7 @@
   "integrationsForgeSignInUseReason": "Infinitary は {name} のプロジェクトのために {name} のサインインを使います。",
   "integrationsForgeSignInUseResult": "Infinitary のメモリにだけ置かれるトークン",
   "integrationsForgeSignedIn": "{name} にサインインしました。",
+  "integrationsGmailThreadTask": "Gmail スレッドのタスクを管理",
   "integrationsGoogleAccountGone": "その Google アカウントは接続されていません。",
   "integrationsGoogleAccountTaken": "{account} はすでに接続されています。Google のページで追加したいアカウントを選んでください。",
   "integrationsGoogleAgentOn": "Google がクライアントを受け付けるようになりました。",

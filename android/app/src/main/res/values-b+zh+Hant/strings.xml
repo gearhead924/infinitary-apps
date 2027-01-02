@@ -2603,6 +2603,7 @@
     <string name="integrationsForgeSignInUseReason">Infinitary 為你在 %1$s 上的專案使用你的 %1$s 登入。</string>
     <string name="integrationsForgeSignInUseResult">只保存在 Infinitary 記憶體中的權杖</string>
     <string name="integrationsForgeSignedIn">已登入 %1$s。</string>
+    <string name="integrationsGmailThreadTask">管理 Gmail 對話工作</string>
     <string name="integrationsGoogleAccountGone">該 Google 帳號已不再連線。</string>
     <string name="integrationsGoogleAccountTaken">%1$s 已連線。請在 Google 頁面上選擇你要新增的帳號。</string>
     <string name="integrationsGoogleAgentOn">Google 現在接受你的用戶端了。</string>

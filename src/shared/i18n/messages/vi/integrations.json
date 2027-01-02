@@ -60,6 +60,7 @@
   "integrationsForgeSignInUseReason": "Infinitary dùng đăng nhập {name} của bạn cho các dự án của bạn ở đó.",
   "integrationsForgeSignInUseResult": "Một token chỉ được giữ trong bộ nhớ của Infinitary",
   "integrationsForgeSignedIn": "Đã đăng nhập vào {name}.",
+  "integrationsGmailThreadTask": "Quản lý tác vụ theo chuỗi thư Gmail",
   "integrationsGoogleAccountGone": "Tài khoản Google đó không còn được kết nối.",
   "integrationsGoogleAccountTaken": "{account} đã được kết nối. Trên trang của Google, hãy chọn tài khoản bạn muốn thêm.",
   "integrationsGoogleAgentOn": "Google hiện đã chấp nhận ứng dụng khách của bạn.",

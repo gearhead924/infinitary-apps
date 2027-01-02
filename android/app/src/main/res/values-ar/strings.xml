@@ -3068,6 +3068,7 @@
     <string name="integrationsForgeSignInUseReason">يستخدم Infinitary تسجيل دخولك إلى %1$s لمشاريعك هناك.</string>
     <string name="integrationsForgeSignInUseResult">رمز يبقى في ذاكرة Infinitary فقط</string>
     <string name="integrationsForgeSignedIn">تم تسجيل الدخول إلى %1$s.</string>
+    <string name="integrationsGmailThreadTask">إدارة مهام محادثات Gmail</string>
     <string name="integrationsGoogleAccountGone">لم يعد حساب Google هذا متصلًا.</string>
     <string name="integrationsGoogleAccountTaken">%1$s متصل بالفعل. في صفحة Google، اختر الحساب الذي تريد إضافته.</string>
     <string name="integrationsGoogleAgentOn">صارت Google تقبل عميلك.</string>

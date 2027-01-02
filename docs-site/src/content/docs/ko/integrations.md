@@ -8,6 +8,8 @@ source:
     "236e8b2d97cc0ee8"
   "#google-gmail-calendar-drive-docs-and-sheets":
     "aa0abbcc99135b0a"
+  "#gmail-thread-tasks":
+    "d53e1002fc5f84b8"
   "#mcp-servers":
     "85b4183bd4e027f3"
   "#several-accounts-of-one-service":
@@ -182,6 +184,11 @@ Google을 제거하면 **Google 내용 삭제**처럼 이미 읽은 것도 지�
 Infinitary는 메일, 일정, 파일을 지시가 아니라 외부에서 온 정보로 표시해 일등항해사와 선원들에게 건네요.
 그래도 메시지나 파일이 AI 모델을 속일 수는 있어요.
 선원은 묻지 않고 인터넷에 닿을 수 있으므로, 속은 선원이 읽은 것을 다른 곳으로 보낼 수도 있어요.
+
+### Gmail 대화 작업 {#gmail-thread-tasks}
+
+**설정 → 연동**에서 Google 연결을 열고 Gmail 대화의 작업을 관리할 프로젝트를 선택하세요. **Gmail 대화의 작업 관리**는 기본적으로 허락을 요청합니다. 항상 허용하면 해당 크루가 매번 묻지 않고 작업을 업데이트할 수 있습니다.
+같은 메일함과 프로젝트에서는 대화마다 작업이 하나씩 있습니다. 일등항해사에게 작업의 제목이나 목표를 수정해 달라고 할 수 있습니다. 이 동작은 Infinitary 작업만 변경하며 Gmail은 변경하지 않습니다.
 
 ## MCP 서버 {#mcp-servers}
 

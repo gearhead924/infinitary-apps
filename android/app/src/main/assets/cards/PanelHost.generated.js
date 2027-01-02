@@ -88686,6 +88686,39 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Signed in to ${name}.`;
   }
+  function integrationsGmailThreadTask() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إدارة مهام محادثات Gmail`;
+      case "de":
+        return `Aufgaben für Gmail-Unterhaltungen pflegen`;
+      case "es":
+        return `Mantener las tareas de los hilos de Gmail`;
+      case "fr":
+        return `Gérer les tâches des fils Gmail`;
+      case "ja":
+        return `Gmail スレッドのタスクを管理`;
+      case "ko":
+        return `Gmail 대화의 작업 관리`;
+      case "pl":
+        return `Zarządzaj zadaniami wątków Gmaila`;
+      case "pt-BR":
+        return `Gerenciar tarefas de conversas do Gmail`;
+      case "ru":
+        return `Вести задачи по цепочкам Gmail`;
+      case "vi":
+        return `Quản lý tác vụ theo chuỗi thư Gmail`;
+      case "zh-Hans":
+        return `管理 Gmail 会话任务`;
+      case "zh-Hant":
+        return `管理 Gmail 對話工作`;
+      case "en-XA":
+        return `[Ṁáîñţáîñ Ĝɱáîļ ţĥŕéáð ţášķš ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Maintain Gmail thread tasks‬`;
+    }
+    return `Maintain Gmail thread tasks`;
+  }
   function integrationsGoogleAccountGone() {
     switch (currentLanguage()) {
       case "ar":
@@ -264597,6 +264630,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     integrationsForgeSignInUseReason,
     integrationsForgeSignInUseResult,
     integrationsForgeSignedIn,
+    integrationsGmailThreadTask,
     integrationsGoogleAccountGone,
     integrationsGoogleAccountTaken,
     integrationsGoogleAgentOn,
@@ -271688,6 +271722,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "integrationsForgeSignInUseReason": ["name"],
     "integrationsForgeSignInUseResult": [],
     "integrationsForgeSignedIn": ["name"],
+    "integrationsGmailThreadTask": [],
     "integrationsGoogleAccountGone": [],
     "integrationsGoogleAccountTaken": ["account"],
     "integrationsGoogleAgentOn": [],

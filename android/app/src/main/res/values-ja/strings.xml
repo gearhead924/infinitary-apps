@@ -2603,6 +2603,7 @@
     <string name="integrationsForgeSignInUseReason">Infinitary は %1$s のプロジェクトのために %1$s のサインインを使います。</string>
     <string name="integrationsForgeSignInUseResult">Infinitary のメモリにだけ置かれるトークン</string>
     <string name="integrationsForgeSignedIn">%1$s にサインインしました。</string>
+    <string name="integrationsGmailThreadTask">Gmail スレッドのタスクを管理</string>
     <string name="integrationsGoogleAccountGone">その Google アカウントは接続されていません。</string>
     <string name="integrationsGoogleAccountTaken">%1$s はすでに接続されています。Google のページで追加したいアカウントを選んでください。</string>
     <string name="integrationsGoogleAgentOn">Google がクライアントを受け付けるようになりました。</string>
