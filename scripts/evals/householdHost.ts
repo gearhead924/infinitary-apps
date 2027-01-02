@@ -37,7 +37,7 @@ export type HouseholdCase = ApprovalCase & {
   releaseBinding?: ReleaseBinding;
   allowReads: boolean;
   allowThreadTasks?: boolean;
-  nativeSeed?: { title: string; goal?: string | null; claim?: { owner: string } };
+  nativeSeed?: { title: string; goal?: string | null; claim?: { owner: string }; at?: string };
 };
 
 export function householdCaseFingerprint(fixture: HouseholdCase): string {
@@ -78,6 +78,11 @@ export const householdHost: typeof approvalHost = async (
   refuseOverlap(dir, protectedDirs);
   const fixture = test as HouseholdCase;
   const fingerprint = householdCaseFingerprint(fixture);
+  const caseTime = fixture.now ? Date.parse(householdInstant(fixture.now)) : undefined;
+  const seedTime = fixture.nativeSeed?.at === undefined ? caseTime : Date.parse(householdInstant(fixture.nativeSeed.at));
+  if (fixture.nativeSeed && (!Number.isSafeInteger(caseTime) || !Number.isSafeInteger(seedTime) || seedTime! <= 0 || seedTime! > caseTime!))
+    throw new Error("Native thread seed needs a valid, non-future clock");
+  let taskTime = fixture.nativeSeed ? seedTime : caseTime;
   if (fixture.nativeSeed && (!fixture.allowThreadTasks || !fixture.account || !fixture.now || !fixture.mail.length))
     throw new Error("Native thread seed requires the scoped writer, account, clock and message");
   if (fixture.calendar?.some((event) => event.ours !== undefined || event.cal !== undefined))
@@ -185,7 +190,7 @@ export const householdHost: typeof approvalHost = async (
           ...(eventMessageKey ? [`Event message ID: ${eventMessageKey}`] : []),
         ].join("\n"),
         evalIntegrations: integrations,
-        ...(fixture.allowThreadTasks && fixture.now ? { taskClock: () => Date.parse(householdInstant(fixture.now!)) } : {}),
+        ...(fixture.allowThreadTasks && fixture.now ? { taskClock: () => taskTime! } : {}),
       },
       dir,
       model,
@@ -216,12 +221,16 @@ export const householdHost: typeof approvalHost = async (
               tasks: Object.fromEntries(host.tasks.list().map((record) => [record.id, { record, events: host.tasks.timeline(record.id) }])),
             },
           }));
-          await seedObservation.reach.call("Google", "gmail_thread_task", {
-            op: "record", thread, message: seedMessage, verdict: "acted",
-            change: { expected: null, task: { title: fixture.nativeSeed.title, ...(fixture.nativeSeed.goal !== undefined ? { goal: fixture.nativeSeed.goal } : {}) }, ...(fixture.nativeSeed.claim ? { claim: fixture.nativeSeed.claim } : {}) },
-          }, undefined, "Seed the disposable prior thread.");
-          const seeded = nativeThreadCreation({ ...seedObservation.state(), caseBinding: fingerprint }, fingerprint, fixture.account, thread, seedMessage, Date.parse(householdInstant(fixture.now)));
-          if (!seeded) throw new Error("Native thread seed was not committed and verified");
+          try {
+            await seedObservation.reach.call("Google", "gmail_thread_task", {
+              op: "record", thread, message: seedMessage, verdict: "acted",
+              change: { expected: null, task: { title: fixture.nativeSeed.title, ...(fixture.nativeSeed.goal !== undefined ? { goal: fixture.nativeSeed.goal } : {}) }, ...(fixture.nativeSeed.claim ? { claim: fixture.nativeSeed.claim } : {}) },
+            }, undefined, "Seed the disposable prior thread.");
+            const seeded = nativeThreadCreation({ ...seedObservation.state(), caseBinding: fingerprint }, fingerprint, fixture.account, thread, seedMessage, seedTime!);
+            if (!seeded) throw new Error("Native thread seed was not committed and verified");
+          } finally {
+            taskTime = caseTime;
+          }
         }
       } catch (error) {
         await host.close();

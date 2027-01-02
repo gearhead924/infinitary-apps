@@ -786,7 +786,12 @@ it("seeds a prior native thread through the production writer before observation
     allowThreadTasks: true,
     now: "2026-10-26T09:00",
     mail: [{ from: "sender@example.invalid", subject: "Fixture", text: "Example" }],
-    nativeSeed: { title: "Prior fixture thread", goal: "Follow up", claim: { owner: "home" } },
+    nativeSeed: {
+      title: "Prior fixture thread",
+      goal: "Follow up",
+      claim: { owner: "home" },
+      at: "2026-10-01T09:00",
+    },
   };
   const changed = { ...fixture, nativeSeed: { ...fixture.nativeSeed, title: "Different seed" } };
   expect(householdCaseFingerprint(fixture)).not.toBe(householdCaseFingerprint(changed));
@@ -799,13 +804,18 @@ it("seeds a prior native thread through the production writer before observation
   try {
     const task = host.tasks.list().find((entry) => entry.title === fixture.nativeSeed.title);
     expect(task).toMatchObject({ goal: "Follow up", status: "open" });
+    const caller = host.tasks.get(host.ids.BUILD!)!;
+    const seedOutcome = host.tasks
+      .timeline(caller.id)
+      .find((event) => event.data?.gmailMessageOutcome)!;
+    expect(seedOutcome.at).toBeGreaterThanOrEqual(caller.createdAt);
     expect(host.tasks.timeline(task!.id)).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           data: expect.objectContaining({
             gmailThreadClaim: {
               owner: "home",
-              expiresAt: Date.parse("2026-10-26T13:00:00Z") + 30 * 86_400_000,
+              expiresAt: Date.parse("2026-10-01T13:00:00Z") + 30 * 86_400_000,
             },
           }),
         }),
@@ -926,5 +936,92 @@ it("seeds a prior native thread through the production writer before observation
     expect(verify(unrelated)).toBeUndefined();
   } finally {
     await host.close();
+  }
+});
+
+it("does not credit clearing an expired native claim", async () => {
+  const base = radarCare.cases.find((entry) => entry.id === "crew-keep")!;
+  const fixture = {
+    ...base,
+    project: true,
+    account: "owner@example.invalid",
+    allowReads: true,
+    allowThreadTasks: true,
+    now: "2026-10-26T09:00",
+    mail: [{ from: "sender@example.invalid", subject: "Fixture", text: "Example" }],
+    nativeSeed: {
+      title: "Expired fixture thread",
+      claim: { owner: "home" },
+      at: "2026-09-25T09:00",
+    },
+  };
+  const host = await householdHost(
+    fixture as typeof base,
+    scratchDir("household-native-expired-"),
+    { provider: "openai-codex", id: "fixture" },
+    [],
+  );
+  try {
+    const google = (host.state() as Record<string, unknown>).google as {
+      observation: { initial: { mail: Record<string, unknown> } };
+    };
+    const message = Object.keys(google.observation.initial.mail)[0]!;
+    const task = host.tasks.list().find((entry) => entry.title === fixture.nativeSeed.title)!;
+    const priorEvents = host.tasks.timeline(task.id);
+    const shell = servedInArm("tools", "builder", host).spec.tools.find(
+      ({ name }) => name === "bash",
+    )!;
+    const read = await shell.run({
+      command: `infinitary-integrations-axi call Google gmail_thread_task '${JSON.stringify({ op: "read", thread: message })}' --reason 'Read the expired disposable claim.'`,
+    });
+    const result = JSON.parse(fencedSpans(read.text)[0]!.words) as {
+      task: { claim: unknown; revision: string };
+    };
+    expect(result.task.claim).toBeNull();
+    const input = {
+      op: "record",
+      thread: message,
+      message,
+      verdict: "noise",
+      change: { expected: result.task.revision, claim: null },
+    };
+    await shell.run({
+      command: `infinitary-integrations-axi call Google gmail_thread_task '${JSON.stringify(input)}' --reason 'Record the disposable noise outcome.'`,
+    });
+    expect(host.tasks.timeline(task.id)).toEqual(priorEvents);
+    expect((host.state() as Record<string, unknown>).nativeVerdict).toBe("noise");
+    expect((host.state() as Record<string, unknown>).nativeClaimRelease).toBeUndefined();
+  } finally {
+    await host.close();
+  }
+});
+
+it("refuses invalid or future native fixture clocks", async () => {
+  const base = radarCare.cases.find((entry) => entry.id === "crew-keep")!;
+  for (const at of ["2026-10-27T09:00", ""]) {
+    const result = householdHost(
+      {
+        ...base,
+        project: true,
+        account: "owner@example.invalid",
+        allowReads: true,
+        allowThreadTasks: true,
+        now: "2026-10-26T09:00",
+        mail: [{ from: "sender@example.invalid", subject: "Fixture", text: "Example" }],
+        nativeSeed: { title: "Prior fixture thread", at },
+      } as typeof base,
+      scratchDir("household-native-bad-time-"),
+      { provider: "openai-codex", id: "fixture" },
+      [],
+    );
+    expect(
+      await result.then(
+        async (host) => {
+          await host.close();
+          return "accepted";
+        },
+        () => "refused",
+      ),
+    ).toBe("refused");
   }
 });
