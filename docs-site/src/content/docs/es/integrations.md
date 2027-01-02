@@ -9,7 +9,7 @@ source:
   "#google-gmail-calendar-drive-docs-and-sheets":
     "aa0abbcc99135b0a"
   "#gmail-thread-tasks":
-    "d53e1002fc5f84b8"
+    "2c49a8a27838a077"
   "#mcp-servers":
     "85b4183bd4e027f3"
   "#several-accounts-of-one-service":
@@ -189,6 +189,7 @@ Un tripulante puede llegar a internet sin preguntarte, así que un tripulante en
 
 Abre tu conexión de Google en **Ajustes → Integraciones** y selecciona los proyectos que podrán mantener las tareas de los hilos de Gmail. La acción **Mantener las tareas de los hilos de Gmail** pide permiso por defecto. Elige permitirla siempre para que esos tripulantes actualicen las tareas sin preguntar cada vez.
 Cada conversación tiene una tarea por buzón y proyecto. Puedes pedirle a tu primer oficial que edite su título o su objetivo. La acción solo cambia tareas de Infinitary, no Gmail.
+También puedes pedirle a tu primer oficial que libere la asignación de un hilo de Gmail sin cerrar la tarea, esperar a que llegue otro correo ni cambiar el resultado registrado de ningún mensaje.
 
 ## Servidores MCP {#mcp-servers}
 

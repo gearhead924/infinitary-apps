@@ -230,3 +230,87 @@ it("keeps native Gmail thread work and message outcomes behind an individual pro
   integrations.configure("google", { useOn: null });
   expect(await call(lookup)).toMatchObject({ refused: "refused" });
 });
+
+it("releases only the claim on an existing thread, without recording another Gmail verdict", async () => {
+  const world = await googleWorld(cleanup);
+  const { google, integrations, db, tasks } = world;
+  await integrations.signIn("google", NOTICE_ACCEPTED);
+  await probeArrived(world);
+  seedProject(db, { id: "home", name: "Home", path: "/home" });
+  const run = seedTask(tasks, { id: "run", title: "Mail intake", status: "idle", repoId: "home" });
+  const caller = { kind: "task", taskId: run.id } as const;
+  const call = (input: unknown) =>
+    integrations.call(caller, "Google", action, input, "The owner asked to release this claim.");
+  const payload = (text: string) => JSON.parse(fencedSpans(text)[0]?.words ?? "");
+  const thread = "thread-1";
+  const lookup = { op: "read", thread };
+  const message = { op: "record", thread, message: "msg-1", verdict: "Keep this thread" };
+  const mailCalls = google.calls("gmail").length;
+  integrations.configure("google", { useOn: [run.projectId] });
+  integrations.setRule("google", action, true);
+  const created = payload(
+    (
+      await call({
+        ...message,
+        change: {
+          expected: null,
+          task: { title: "Repair appointment", goal: "Book a time" },
+          claim: { owner: "house" },
+        },
+      })
+    ).text,
+  ).task;
+  const originalVerdicts = () =>
+    tasks.timeline(run.id).filter((event) => event.data?.gmailMessageOutcome);
+  const verdicts = originalVerdicts();
+  const release = { op: "release", thread, expected: created.revision };
+  expect(await call({ ...release, message: "made-up" })).toMatchObject({ refused: "invalid" });
+  expect(await call({ ...release, thread: "missing" })).toMatchObject({
+    refused: "refused",
+    text: expect.stringContaining("no thread task"),
+  });
+  integrations.configure("google", { useOn: null });
+  expect(await call(release)).toMatchObject({ refused: "refused" });
+  integrations.configure("google", { useOn: [run.projectId] });
+  integrations.setRule("google", action, false);
+  const held = await call(release);
+  expect(held).toMatchObject({ asking: expect.any(String) });
+  const task = tasks.byKey(created.key);
+  if (!task) throw new Error("No native thread record");
+  expect(tasks.timeline(task.id).filter((event) => event.data?.gmailThreadClaim === null)).toEqual(
+    [],
+  );
+  const allowed = await integrations.sendAsk(run.id, held.asking ?? "");
+  expect(allowed.outcome).toEqual({ kind: "ran" });
+
+  integrations.setRule("google", action, true);
+  const released = { ...created, claim: null, revision: expect.any(String) };
+  const result = payload((await call(lookup)).text);
+  expect(result).toEqual({ task: released });
+  expect(payload(allowed.answer ?? "")).toEqual(result);
+  expect(result.task.revision).not.toBe(created.revision);
+  expect(originalVerdicts()).toEqual(verdicts);
+  expect(payload((await call({ ...message, verdict: "Different verdict" })).text)).toEqual({
+    task: released,
+    outcome: { message: "msg-1", verdict: "Keep this thread" },
+    replayed: true,
+  });
+
+  const reclaimed = payload(
+    (
+      await call({
+        ...message,
+        message: "msg-2",
+        change: { expected: result.task.revision, claim: { owner: "house" } },
+      })
+    ).text,
+  ).task;
+  expect(reclaimed.claim).toEqual(created.claim);
+  expect(await call(release)).toMatchObject({
+    refused: "refused",
+    text: expect.stringContaining("changed"),
+  });
+  expect(payload((await call(lookup)).text)).toEqual({ task: reclaimed });
+  expect(originalVerdicts()).toHaveLength(2);
+  expect(google.calls("gmail")).toHaveLength(mailCalls);
+});

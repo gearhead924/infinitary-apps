@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "gmail-thread-claim-release",
+      "kind": "improvement",
+      "title": "Release a Gmail thread claim without closing its task",
+      "body": "Ask your first mate to release the claim. The task stays open, no new email is needed, and recorded message outcomes stay as they were.",
+      "area": "tasks",
+      "noPicture": "The release uses the existing integration action and does not change any screen.",
+      "docsSite": ["integrations"],
+      "provenance": { "origin": "change" }
+    }
+  ]
+}

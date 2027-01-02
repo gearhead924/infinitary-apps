@@ -9,7 +9,7 @@ source:
   "#google-gmail-calendar-drive-docs-and-sheets":
     "aa0abbcc99135b0a"
   "#gmail-thread-tasks":
-    "d53e1002fc5f84b8"
+    "2c49a8a27838a077"
   "#mcp-servers":
     "85b4183bd4e027f3"
   "#several-accounts-of-one-service":
@@ -189,6 +189,7 @@ Infinitary 把你的郵件、活動和檔案交給大副和船員時，會標示
 
 在**設定 → 整合**中開啟 Google 連線，選擇可以管理 Gmail 對話工作的專案。**管理 Gmail 對話工作**預設會詢問你。選擇一律允許後，這些專案的船員就能更新工作，不必每次詢問。
 在同一信箱和專案中，每個對話只有一項工作。你可以請大副編輯工作的標題或目標。此操作只會變更 Infinitary 工作，不會變更 Gmail。
+你也可以請大副解除對 Gmail 對話的認領，無須關閉工作、等待新郵件或變更任何郵件已記錄的處理結果。
 
 ## MCP 伺服器 {#mcp-servers}
 

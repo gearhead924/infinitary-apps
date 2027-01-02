@@ -9,7 +9,7 @@ source:
   "#google-gmail-calendar-drive-docs-and-sheets":
     "aa0abbcc99135b0a"
   "#gmail-thread-tasks":
-    "d53e1002fc5f84b8"
+    "2c49a8a27838a077"
   "#mcp-servers":
     "85b4183bd4e027f3"
   "#several-accounts-of-one-service":
@@ -189,6 +189,7 @@ Một thủy thủ có thể truy cập internet mà không hỏi bạn, nên m�
 
 Trong **Cài đặt → Tích hợp**, mở kết nối Google rồi chọn các dự án được quản lý tác vụ theo chuỗi thư Gmail. Theo mặc định, thao tác **Quản lý tác vụ theo chuỗi thư Gmail** sẽ hỏi bạn. Chọn luôn cho phép để các thành viên tổ lái đó cập nhật tác vụ mà không phải hỏi mỗi lần.
 Mỗi cuộc trò chuyện có một tác vụ cho từng hộp thư và dự án. Bạn có thể nhờ phó thuyền trưởng sửa tiêu đề hoặc mục tiêu. Thao tác chỉ sửa tác vụ Infinitary, không thay đổi Gmail.
+Bạn cũng có thể nhờ phó thuyền trưởng bỏ quyền giữ một chuỗi thư Gmail mà không đóng tác vụ, chờ thư mới hay thay đổi kết quả đã ghi cho bất kỳ thư nào.
 
 ## Máy chủ MCP {#mcp-servers}
 

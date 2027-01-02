@@ -9,7 +9,7 @@ source:
   "#google-gmail-calendar-drive-docs-and-sheets":
     "aa0abbcc99135b0a"
   "#gmail-thread-tasks":
-    "d53e1002fc5f84b8"
+    "2c49a8a27838a077"
   "#mcp-servers":
     "85b4183bd4e027f3"
   "#several-accounts-of-one-service":
@@ -189,6 +189,7 @@ Um tripulante pode acessar a internet sem perguntar a você, então um tripulant
 
 Em **Configurações → Integrações**, abra sua conexão do Google e selecione os projetos que podem gerenciar tarefas de conversas do Gmail. A ação **Gerenciar tarefas de conversas do Gmail** pede permissão por padrão. Escolha sempre permitir para que esses tripulantes atualizem as tarefas sem perguntar a cada vez.
 Cada conversa tem uma tarefa por caixa de e-mail e projeto. Você pode pedir ao seu imediato para editar o título ou o objetivo da tarefa. A ação só altera tarefas do Infinitary, não o Gmail.
+Você também pode pedir ao seu imediato que libere a atribuição de uma conversa do Gmail sem fechar a tarefa, esperar por um novo e-mail ou mudar o resultado registrado de qualquer mensagem.
 
 ## Servidores MCP {#mcp-servers}
 

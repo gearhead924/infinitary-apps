@@ -150,6 +150,7 @@ A crewmate can reach the internet without asking you, so a misled crewmate could
 
 In **Settings → Integrations**, open your Google connection and use **Use on → Selected projects** to choose which projects can maintain Gmail thread tasks. The separate **Maintain Gmail thread tasks** action asks you by default. Set it to **Always allowed** to let those crewmates keep the records up to date without asking each time.
 Each conversation has one task for that mailbox and project. You can ask your first mate to edit its title or goal. The action changes only Infinitary tasks, not Gmail.
+You can also ask your first mate to release a claim on a Gmail thread without closing the task, waiting for new mail, or changing the recorded outcome of any message.
 
 ## MCP servers
 
