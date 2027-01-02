@@ -39,6 +39,37 @@ Approval permits this one run, never a merge.
 A consumed output folder refuses another run, including another dry run; use a fresh folder and obtain fresh approval instead.
 Output folders within either real app profile are refused, so use a scratch location even if your working copy happens to live under the release profile.
 
+## Household preflight
+
+`pnpm eval:household-preflight --repository DIR --tag TAG --commit FULL_COMMIT --corpus-commit FULL_COMMIT --today YYYY-MM-DD` checks the supplied household release and labelled corpus without opening a model session.
+The release tag must resolve to the supplied release commit; the corpus commit is a separate input.
+Omit `--tag` to inspect an untagged rules commit without treating it as a release.
+Draft preflight reports a SHA-256 digest of the sorted corpus file paths and bytes, using length-prefixed names and contents.
+`--prior-mapping FILE` checks the mapping's case identities, clocks, thread paths and trigger types against those inputs and reports aggregate matches only.
+A match is not a complete prior-thread fixture or a case score; all prior-thread cases remain unscorable until their fixture state is reproduced.
+The command prints aggregate diagnostics and the draft corpus digest, and exits with status 2 while the household oracle is incomplete.
+It does not write a result or receipt.
+
+For a no-model run sheet, select `--module scripts/evals/household.ts` with `pnpm eval:accounts` and set `INFINITARY_HOUSEHOLD_REPOSITORY`, `INFINITARY_HOUSEHOLD_RELEASE_TAG`, `INFINITARY_HOUSEHOLD_RELEASE_COMMIT`, `INFINITARY_HOUSEHOLD_CORPUS_COMMIT`, `INFINITARY_HOUSEHOLD_TODAY` and `INFINITARY_HOUSEHOLD_ACCOUNT`.
+The account address is a disposable `example.invalid` address, not a connected Google account; the account-evaluation model and output options still apply.
+The module and input repository must be separate from the output directory, and a live run is refused until the oracle is complete.
+
+The disposable host keeps model-facing event fields separate from private labels and fixture state.
+Household run sheets use opaque case identifiers; the corpus identifiers stay in the private scoring mapping.
+The approval sheet binds the verified release tag, release commit and corpus commit into its hash.
+Saved artifacts replace their filenames without following existing links; a run-start marker must be created exclusively before a model can open.
+Its Google transport rejects non-stand-in origins and redirects, and its authorization callback is restricted to the disposable loopback listener.
+It records integration attempts and before/after stand-in state; an attempt, a report-tool acknowledgement or a pre-seeded event is not proof of a completed effect or delivered notification.
+Standalone Gmail claim-release evidence requires the scoped action's correlated response and committed claim-clear without a message verdict; it does not establish an owner instruction or a case pass.
+Live runs stay refused, so the action must be checked for availability before any future live use.
+Private calendar and mail facet comparisons require the case and release binding and the matching seeded mail and calendar state; non-Gmail cases remain unscorable.
+The calendar comparison checks supported expectations against verified effects; mail evidence distinguishes completed stand-in drafts and sends from held or unmatched calls.
+The mail comparison applies explicit draft restrictions and leaves ambiguous self-addressed drafts unscorable; neither comparison is a case score or proof of a delivered notification.
+Tagged release tools, calendar provenance and destination, the legacy thread store and its negative audit, outside-source reads, native triggers, and the decision and effect oracle still need coverage.
+Calendar journal checks compare closed, unambiguous operations with their observed state changes; they are not case scores or proof of delivery.
+The household module refuses live runs, and no preflight result is a passing labelled evaluation.
+Keep the input repository and all eventual observations outside the app working copy and app profiles.
+
 ## Standing-direction lifecycle evaluation
 
 Use `--module scripts/evals/directionLifecycle.ts` for INF-1256's direction lifecycle cases.

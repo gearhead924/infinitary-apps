@@ -1,7 +1,7 @@
 /** Developer-only runner. Account access is metadata plus the production session bindings. */
 import { execFileSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -111,12 +111,15 @@ export const LIMITS: Limits = {
   providerReruns: 2,
   toolResultBytes: 16_384,
 };
+export type ReleaseBinding = { tag: string; commit: string; corpusCommit: string };
+
 export type Sheet = {
   runId: string;
   outputDirectory: string;
   version: string;
   sourceHash: string;
   module: string;
+  releaseBinding?: ReleaseBinding;
   /** How the evaluated crewmates reach the app's tools (docs/account-evaluation.md, "Tools or commands"). */
   arm: ToolArm;
   roles: Record<Role, AccountModel>;
@@ -171,6 +174,9 @@ export type WorkspaceHost = EvalHost & {
 export const FOLLOW_UPS = 3;
 export type EvaluationModule = {
   name: string;
+  releaseBinding?: ReleaseBinding;
+  protectedRoots?: string[];
+  liveRefusal?: string;
   cases: ApprovalCase[];
   host: typeof approvalHost;
   /** Reserve enough room for full native task reads; included in the approved sheet. */
@@ -362,7 +368,21 @@ export function artifact(value: unknown): string {
   );
 }
 function write(out: string, name: string, value: unknown): void {
-  writeFileSync(join(out, name), artifact(value));
+  const temporary = join(out, `.${randomUUID()}.tmp`);
+  const fd = openSync(temporary, "wx", 0o600);
+  let written = false;
+  try {
+    writeFileSync(fd, artifact(value));
+    written = true;
+  } finally {
+    closeSync(fd);
+    if (!written) rmSync(temporary, { force: true });
+  }
+  try {
+    renameSync(temporary, join(out, name));
+  } finally {
+    rmSync(temporary, { force: true });
+  }
 }
 /**
  * Whether `request` asked for tools and every one of them ran, so the next request was all the
@@ -679,6 +699,7 @@ export async function runEvaluation(
   deps: Deps = {},
 ): Promise<{ sheet: Sheet; sheetHash: string; responses?: Record<string, EvalRun> }> {
   const evaluation = deps.module ?? approvalEvaluation;
+  if (options.live && evaluation.liveRefusal) throw new Error(evaluation.liveRefusal);
   let limits = evaluationLimits(evaluation);
   if (
     !Number.isSafeInteger(limits.toolResultBytes) ||
@@ -733,7 +754,7 @@ export async function runEvaluation(
     throw new Error("Evaluation cases need unique, safe artifact ids");
   const userData = resolve(options.userData ?? defaultUserDataDir());
   const release = resolve(defaultUserDataDir());
-  const protectedDirs = [release, `${release}-dev`, userData];
+  const protectedDirs = [release, `${release}-dev`, userData, ...(evaluation.protectedRoots ?? [])];
   const out = resolve(options.out);
   refuseOverlap(out, protectedDirs);
   const saved =
@@ -803,6 +824,15 @@ export async function runEvaluation(
     version: options.version,
     sourceHash: options.sourceHash,
     module: evaluation.name,
+    ...(evaluation.releaseBinding
+      ? {
+          releaseBinding: {
+            tag: evaluation.releaseBinding.tag,
+            commit: evaluation.releaseBinding.commit,
+            corpusCommit: evaluation.releaseBinding.corpusCommit,
+          },
+        }
+      : {}),
     arm: options.arm ?? "tools",
     roles: options.roles,
     limits,
@@ -826,15 +856,21 @@ export async function runEvaluation(
       ? claudeRoleFolders(userData, options.roles, deps.crewFolder ?? claudeCrewFolder())
       : {};
   mkdirSync(out, { recursive: true });
-  if (existsSync(join(out, "run-started.json")))
-    throw new Error(
-      "This run sheet was already used here; request a new approval before another run",
-    );
+  const usedSheet = "This run sheet was already used here; request a new approval before another run";
+  if (existsSync(join(out, "run-started.json"))) throw new Error(usedSheet);
   write(out, "run-sheet.json", { ...sheet, sheetHash });
   if (!options.live) return { sheet, sheetHash };
   // One approved sheet is one run; do not silently spend it again on the same output folder.
   // The pid lets the crewmate hold its turn until this process exits.
-  write(out, "run-started.json", { sheetHash, pid: process.pid });
+  try {
+    writeFileSync(join(out, "run-started.json"), artifact({ sheetHash, pid: process.pid }), {
+      flag: "wx",
+      mode: 0o600,
+    });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "EEXIST") throw new Error(usedSheet);
+    throw error;
+  }
   const registryPath = join(userData, "accounts", "registry.json");
   const registryHash = deps.registryHash ?? (() => hash(readFileSync(registryPath, "utf8")));
   const before = registryHash();

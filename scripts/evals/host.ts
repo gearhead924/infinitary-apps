@@ -434,6 +434,7 @@ export async function approvalHost(
           paths,
           {
             ...spec,
+            ...(test.evalIntegrations ? { integrations: test.evalIntegrations, shell: spec.shell ?? { env: {}, path: [] } } : {}),
             ...(test.computers ? { computers: test.computers } : {}),
             ...(test.crewFolders ?? SERVED_FOLDERS),
           },
