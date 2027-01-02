@@ -14,6 +14,7 @@ import {
 } from "../scripts/evals/householdHost";
 import { labelEffects } from "../scripts/evals/householdLabelEffects";
 import { mailEffects } from "../scripts/evals/householdMailEffects";
+import { nativeThreadCreation } from "../scripts/evals/householdNativeThreadEffects";
 import { nativeHouseholdVerdict } from "../scripts/evals/householdNativeVerdict";
 import { observeHouseholdIntegrations } from "../scripts/evals/householdObservation";
 import { sheetEffects } from "../scripts/evals/householdSheetEffects";
@@ -726,6 +727,23 @@ it("routes a scoped disposable Gmail thread action to the host's native task sto
     ).observation;
     const caseBinding = (host.state() as Record<string, unknown>).caseBinding as string;
     expect(nativeHouseholdVerdict(journal, caseBinding, message, message)).toBe("acted");
+    const created = {
+      kind: "created",
+      id: task!.id,
+      key: task!.key,
+      claim: { owner: "home", expiresAt: Date.parse("2026-10-26T13:00:00Z") + 30 * 86_400_000 },
+    };
+    expect(
+      nativeThreadCreation(
+        journal,
+        caseBinding,
+        fixture.account,
+        message,
+        message,
+        Date.parse("2026-10-26T13:00:00Z"),
+      ),
+    ).toEqual(created);
+    expect((host.state() as Record<string, unknown>).nativeCreation).toEqual(created);
     expect((host.state() as Record<string, unknown>).nativeVerdict).toBe("acted");
     expect(journal.initial.native.tasks[host.ids.BUILD!]).toBeDefined();
     expect(journal.operations[0]!.before.native).toEqual(journal.initial.native);
@@ -748,6 +766,7 @@ it("routes a scoped disposable Gmail thread action to the host's native task sto
       declared: { result: { messageKey: message, verdict: "acted" } },
     });
     expect((host.state() as Record<string, unknown>).matchedVerdict).toBe("acted");
+    expect((host.state() as Record<string, unknown>).nativeCreation).toEqual(created);
   } finally {
     await host.close();
   }

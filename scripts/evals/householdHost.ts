@@ -11,6 +11,7 @@ import { householdInstant } from "./householdDates.ts";
 import { observeHouseholdIntegrations } from "./householdObservation.ts";
 import { recordedHouseholdVerdict } from "./householdVerdict.ts";
 import { nativeHouseholdVerdict } from "./householdNativeVerdict.ts";
+import { nativeThreadCreation } from "./householdNativeThreadEffects.ts";
 import type { ReleaseBinding } from "./runner.ts";
 import type { TaskService } from "../../src/core/tasks/taskService.ts";
 import type { TaskIntegrations } from "../../src/core/integrations/serviceTypes.ts";
@@ -242,11 +243,15 @@ export const householdHost: typeof approvalHost = async (
         const cardJournal = host.cards.observationsForTask(host.ids.BUILD!);
         const reported = recordedHouseholdVerdict(storedReports, lastSeedReport, eventMessageKey);
         const nativeVerdict = fixture.allowThreadTasks ? nativeHouseholdVerdict(journal, fingerprint, thread, eventMessageKey) : undefined;
+        const nativeCreation = fixture.allowThreadTasks && fixture.account && fixture.now && thread && eventMessageKey
+          ? nativeThreadCreation(journal, fingerprint, fixture.account, thread, eventMessageKey, Date.parse(householdInstant(fixture.now)))
+          : undefined;
         return {
           ...state(),
           caseBinding: fingerprint,
           recordedVerdict: reported,
           nativeVerdict,
+          nativeCreation,
           matchedVerdict: nativeVerdict && nativeVerdict === reported ? nativeVerdict : undefined,
           cardAudit: {
             caseBinding: fingerprint,

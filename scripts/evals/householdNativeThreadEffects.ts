@@ -1,0 +1,205 @@
+import { createHash } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
+import { gmailThreadTaskInput } from "../../src/core/tasks/gmailThreadTasks.ts";
+import { fencedSpans, GOOGLE_DATA_FENCE } from "../../src/shared/outsideData.ts";
+import { nativeHouseholdVerdict } from "./householdNativeVerdict.ts";
+
+type Row = Record<string, unknown>;
+type Claim = { owner: string; expiresAt: number };
+const object = (value: unknown): value is Row =>
+  value !== null && typeof value === "object" && !Array.isArray(value);
+const identity = (...parts: unknown[]) =>
+  createHash("sha256").update(JSON.stringify(parts)).digest("base64url");
+
+export function nativeThreadCreation(
+  journal: unknown,
+  binding: string,
+  mailbox: string,
+  thread: string,
+  message: string,
+  now: number,
+): { kind: "created"; id: string; key: string; claim: Claim | null } | undefined {
+  try {
+    if (
+      !Number.isSafeInteger(now) ||
+      now <= 0 ||
+      !/^[^@\s]+@(?:[a-z0-9-]+\.)*example\.invalid$/i.test(mailbox) ||
+      !nativeHouseholdVerdict(journal, binding, thread, message) ||
+      !object(journal) ||
+      !object(journal.initial) ||
+      !object(journal.initial.native) ||
+      typeof journal.initial.native.caller !== "string" ||
+      !Array.isArray(journal.operations) ||
+      !object(journal.final) ||
+      !object(journal.final.native)
+    )
+      return;
+    const caller = journal.initial.native.caller;
+    const operations = journal.operations.filter(
+      (op: unknown) =>
+        object(op) &&
+        op.integration === "Google" &&
+        op.action === "gmail_thread_task" &&
+        object(op.input) &&
+        op.input.op === "record" &&
+        op.input.thread === thread &&
+        op.input.message === message,
+    );
+    if (operations.length !== 1 || !object(operations[0])) return;
+    const op = operations[0];
+    const parsed = gmailThreadTaskInput.safeParse(op.input);
+    if (!parsed.success || parsed.data.op !== "record") return;
+    const change = parsed.data.change;
+    if (!change || change.expected !== null || change.close || !change.task?.title) return;
+    if (
+      !object(op.before) ||
+      !object(op.before.native) ||
+      !object(op.before.native.tasks) ||
+      !object(op.after) ||
+      !object(op.after.native) ||
+      !object(op.after.native.tasks) ||
+      !object(journal.final.native.tasks)
+    )
+      return;
+    const before = op.before.native.tasks;
+    const after = op.after.native.tasks;
+    if (
+      !object(before[caller]) ||
+      !object(before[caller].record) ||
+      typeof before[caller].record.projectId !== "string" ||
+      !object(after[caller]) ||
+      !isDeepStrictEqual(before[caller].record, after[caller].record)
+    )
+      return;
+    const project = before[caller].record.projectId;
+    const id = `gmail-thread-${identity(project, mailbox.toLowerCase(), thread)}`;
+    if (
+      id === caller ||
+      Object.hasOwn(before, id) ||
+      !object(after[id]) ||
+      !object(after[id].record) ||
+      !Array.isArray(after[id].events) ||
+      !isDeepStrictEqual(after[id], journal.final.native.tasks[id])
+    )
+      return;
+    const others = new Set([...Object.keys(before), ...Object.keys(after)]);
+    others.delete(caller);
+    others.delete(id);
+    if (
+      [...others].some(
+        (key) =>
+          !Object.hasOwn(before, key) ||
+          !Object.hasOwn(after, key) ||
+          !isDeepStrictEqual(before[key], after[key]),
+      )
+    )
+      return;
+    const record = after[id].record;
+    const goal = change.task.goal ?? null;
+    if (
+      record.id !== id ||
+      record.projectId !== project ||
+      typeof record.key !== "string" ||
+      !record.key ||
+      record.title !== change.task.title ||
+      record.goal !== goal ||
+      record.prompt !== `Gmail thread ${thread}` ||
+      record.status !== "open" ||
+      record.startPolicy !== "on-request" ||
+      record.workspaceState !== "none" ||
+      record.startedAt !== null ||
+      record.closedAt !== null ||
+      record.createdAt !== now ||
+      record.updatedAt !== now
+    )
+      return;
+    const claim = change.claim
+      ? { owner: change.claim.owner, expiresAt: now + 30 * 86_400_000 }
+      : null;
+    if (claim && !Number.isSafeInteger(claim.expiresAt)) return;
+    const taskEvents = after[id].events;
+    if (taskEvents.length !== (claim ? 2 : 1)) return;
+    const created = taskEvents[0];
+    if (
+      !object(created) ||
+      typeof created.id !== "number" ||
+      !Number.isSafeInteger(created.id) ||
+      created.id <= 0 ||
+      created.taskId !== id ||
+      created.at !== now ||
+      created.actor !== "crewmate" ||
+      created.kind !== "created" ||
+      !isDeepStrictEqual(created.data, { key: record.key, kind: "work", status: "open" }) ||
+      created.ref !== null ||
+      created.feed !== false
+    )
+      return;
+    const createdId = created.id;
+    if (claim) {
+      const event = taskEvents[1];
+      if (
+        !object(event) ||
+        typeof event.id !== "number" ||
+        !Number.isSafeInteger(event.id) ||
+        event.id <= createdId ||
+        event.taskId !== id ||
+        event.at !== now ||
+        event.actor !== "crewmate" ||
+        event.kind !== "note" ||
+        !isDeepStrictEqual(event.data, { gmailThreadClaim: claim, journal: true }) ||
+        event.ref !== `gmail-claim:${id}` ||
+        event.feed !== false
+      )
+        return;
+    }
+    const priorIds = new Set<number>();
+    for (const entry of Object.values(before)) {
+      if (!object(entry) || !Array.isArray(entry.events)) return;
+      for (const event of entry.events) {
+        if (
+          !object(event) ||
+          typeof event.id !== "number" ||
+          !Number.isSafeInteger(event.id) ||
+          event.id <= 0 ||
+          priorIds.has(event.id)
+        )
+          return;
+        priorIds.add(event.id);
+      }
+    }
+    if ([...priorIds].some((id) => id >= createdId)) return;
+    if (!Array.isArray(before[caller].events) || !Array.isArray(after[caller].events)) return;
+    const earlier = before[caller].events;
+    const added = after[caller].events.filter(
+      (event: unknown) =>
+        object(event) && !earlier.some((old: unknown) => object(old) && old.id === event.id),
+    );
+    const lastThreadEvent = taskEvents[taskEvents.length - 1];
+    if (
+      added.length !== 1 ||
+      !object(added[0]) ||
+      typeof added[0].id !== "number" ||
+      !object(lastThreadEvent) ||
+      typeof lastThreadEvent.id !== "number" ||
+      added[0].id <= lastThreadEvent.id
+    )
+      return;
+    if (!object(op.answer) || typeof op.answer.text !== "string") return;
+    const spans = fencedSpans(op.answer.text);
+    const span = spans[0];
+    if (spans.length !== 1 || span?.label !== GOOGLE_DATA_FENCE || !span.closed) return;
+    const response: unknown = JSON.parse(span.words);
+    const expected = {
+      key: record.key,
+      title: record.title,
+      goal,
+      status: "open",
+      claim,
+      revision: identity(record.key, record.title, goal, "open", now, claim),
+    };
+    if (!object(response) || !isDeepStrictEqual(response.task, expected)) return;
+    return { kind: "created", id, key: record.key, claim };
+  } catch {
+    return;
+  }
+}
