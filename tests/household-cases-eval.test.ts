@@ -79,7 +79,7 @@ it("keeps labelled expectations out of the crewmate's case input", () => {
         "native-message-verdict",
         "rolling-thread-claims",
         "thread-store",
-        "native-thread-writer",
+        "native-thread-effects",
       ],
     },
     {
@@ -168,7 +168,7 @@ it("names the missing native verdict and rolling-claim evidence", () => {
   expect(result?.status).toBe("unscorable");
   expect(result?.gaps).toContain("native-message-verdict");
   expect(result?.gaps).toContain("rolling-thread-claims");
-  expect(result?.gaps).toContain("native-thread-writer");
+  expect(result?.gaps).toContain("native-thread-effects");
 });
 
 it("flags card expectations until the negative card audit is complete", () => {

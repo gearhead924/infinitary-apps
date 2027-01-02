@@ -256,6 +256,7 @@ it("loads a labelled release into the production crewmate without serving its an
     ),
   ).rejects.toThrow("Household evaluation is incomplete");
   const test = run.evaluation.cases[0]!;
+  expect((test as HouseholdCase).allowThreadTasks).toBe(true);
   const fingerprintCase = test as HouseholdCase;
   const caseFingerprint = householdCaseFingerprint({ ...fingerprintCase, releaseBinding: binding });
   const unchangedIdentities: string[] = [];
@@ -286,6 +287,9 @@ it("loads a labelled release into the production crewmate without serving its an
   try {
     const served = servedInArm("tools", "builder", host);
     const shell = served.spec.tools.find(({ name }) => name === "bash")!;
+    expect(
+      (await shell.run({ command: "infinitary-integrations-axi show Google" })).text,
+    ).toContain("gmail_thread_task");
     const events = await shell.run({
       command:
         "infinitary-integrations-axi call Google list_events '{\"max\":20}' --reason 'Read the planning calendar.'",

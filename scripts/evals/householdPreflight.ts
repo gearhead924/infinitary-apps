@@ -7,7 +7,7 @@ type Gap =
   | "forbidden-call-audit"
   | "native-message-verdict"
   | "rolling-thread-claims"
-  | "native-thread-writer"
+  | "native-thread-effects"
   | "release-tools"
   | "thread-store"
   | "thread-negative-audit"
@@ -40,7 +40,7 @@ export function householdPreflight(
         gaps.push("forbidden-call-audit");
       const thread = scoring.expect.thread;
       if (typeof thread === "string" && thread !== "none")
-        gaps.push("thread-store", "native-thread-writer");
+        gaps.push("thread-store", "native-thread-effects");
       if (thread === "none") gaps.push("thread-negative-audit");
       if (seed.web || seed.famly) gaps.push("outside-source-read");
       if (model.event.source !== "gmail") gaps.push("native-trigger");

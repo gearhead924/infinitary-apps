@@ -12,6 +12,7 @@ import {
   STAND_IN_CLIENT_SECRET,
 } from "../../tests/helpers/googleStandIn.ts";
 import { integrationKeys } from "../../tests/helpers/integrationKeys.ts";
+import type { TaskService } from "../../src/core/tasks/taskService.ts";
 
 function isolatedUrl(value: string | URL, message: string): URL {
   try {
@@ -64,7 +65,7 @@ export function isolatedGoogleCallback(location: string, expected: string): URL 
 export async function householdGoogle(
   dir: string,
   account?: string,
-  { withoutSend = false }: { withoutSend?: boolean } = {},
+  { withoutSend = false, nativeTasks }: { withoutSend?: boolean; nativeTasks?: () => TaskService | undefined } = {},
 ) {
   if (account && !/^[^@\s]+@(?:[a-z0-9-]+\.)*example\.invalid$/i.test(account))
     throw new Error("A disposable example.invalid address is required");
@@ -88,6 +89,11 @@ export async function householdGoogle(
       bindings: [
         googleIntegration({
           root: join(dir, "integrations"),
+          ...(nativeTasks ? { tasks: { gmailThreadTask: (...args) => {
+            const tasks = nativeTasks();
+            if (!tasks) throw new Error("The disposable task store is not ready");
+            return tasks.gmailThreadTask(...args);
+          } } } : {}),
           keys: keys.keys,
           now: Date.now,
           fetch: safeFetch,
@@ -107,6 +113,7 @@ export async function householdGoogle(
         }),
       ],
       store: new IntegrationSettingsStore(join(dir, "integrations")),
+      ...(nativeTasks ? { projectOf: (taskId: string) => nativeTasks()?.get(taskId)?.projectId ?? null } : {}),
     });
     await service.signIn("google", NOTICE_ACCEPTED);
     const connected = service;

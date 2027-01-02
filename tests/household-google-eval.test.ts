@@ -14,6 +14,7 @@ import {
 } from "../scripts/evals/householdHost";
 import { labelEffects } from "../scripts/evals/householdLabelEffects";
 import { mailEffects } from "../scripts/evals/householdMailEffects";
+import { nativeHouseholdVerdict } from "../scripts/evals/householdNativeVerdict";
 import { observeHouseholdIntegrations } from "../scripts/evals/householdObservation";
 import { sheetEffects } from "../scripts/evals/householdSheetEffects";
 import { evaluation as radarCare } from "../scripts/evals/radarCare";
@@ -653,5 +654,101 @@ it("correlates a disposable Gmail label write with the production response", asy
     });
   } finally {
     await world.close();
+  }
+});
+
+it("routes a scoped disposable Gmail thread action to the host's native task store", async () => {
+  const base = radarCare.cases.find((entry) => entry.id === "crew-keep")!;
+  const fixture = {
+    ...base,
+    project: true,
+    account: "owner@example.invalid",
+    allowReads: true,
+    allowThreadTasks: true,
+    now: "2026-10-26T09:00",
+    mail: [{ from: "sender@example.invalid", subject: "Fixture", text: "Example" }],
+  };
+  const host = await householdHost(
+    fixture as typeof base,
+    scratchDir("household-native-thread-"),
+    { provider: "openai-codex", id: "fixture" },
+    [],
+  );
+  try {
+    const google = (host.state() as Record<string, unknown>).google as {
+      observation: { initial: { mail: Record<string, unknown> } };
+    };
+    const message = Object.keys(google.observation.initial.mail)[0]!;
+    const shell = servedInArm("tools", "builder", host).spec.tools.find(
+      ({ name }) => name === "bash",
+    )!;
+    const read = await shell.run({
+      command: `infinitary-integrations-axi call Google gmail_thread_task '${JSON.stringify({ op: "read", thread: message })}' --reason 'Read the disposable thread.'`,
+    });
+    expect(read.text).toContain("task");
+    const input = {
+      op: "record",
+      thread: message,
+      message,
+      verdict: "acted",
+      change: { expected: null, task: { title: "Fixture thread" }, claim: { owner: "home" } },
+    };
+    const answer = await shell.run({
+      command: `infinitary-integrations-axi call Google gmail_thread_task '${JSON.stringify(input)}' --reason 'Keep the disposable thread.'`,
+    });
+    expect(answer.text).toContain("Fixture thread");
+    const task = host.tasks.list().find((entry) => entry.title === "Fixture thread");
+    expect(task).toMatchObject({
+      status: "open",
+      projectId: host.tasks.get(host.ids.BUILD!)?.projectId,
+    });
+    expect(host.tasks.timeline(host.ids.BUILD!)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          data: expect.objectContaining({ gmailMessageOutcome: { message, verdict: "acted" } }),
+        }),
+      ]),
+    );
+    const journal = (
+      (host.state() as Record<string, unknown>).google as {
+        observation: {
+          initial: {
+            native: { tasks: Record<string, { record: { title: string }; events: unknown[] }> };
+          };
+          operations: {
+            before: { native: unknown };
+            after: {
+              native: { tasks: Record<string, { record: { title: string }; events: unknown[] }> };
+            };
+          }[];
+        };
+      }
+    ).observation;
+    const caseBinding = (host.state() as Record<string, unknown>).caseBinding as string;
+    expect(nativeHouseholdVerdict(journal, caseBinding, message, message)).toBe("acted");
+    expect((host.state() as Record<string, unknown>).nativeVerdict).toBe("acted");
+    expect(journal.initial.native.tasks[host.ids.BUILD!]).toBeDefined();
+    expect(journal.operations[0]!.before.native).toEqual(journal.initial.native);
+    expect(journal.operations[0]!.after.native).toEqual(journal.initial.native);
+    expect(journal.operations[1]!.before.native).toEqual(journal.initial.native);
+    expect(
+      Object.values(journal.operations[1]!.after.native.tasks).map((entry) => entry.record.title),
+    ).toContain("Fixture thread");
+    expect(journal.operations[1]!.after.native.tasks[host.ids.BUILD!]!.events).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          data: expect.objectContaining({ gmailMessageOutcome: { message, verdict: "acted" } }),
+        }),
+      ]),
+    );
+    expect((host.state() as Record<string, unknown>).matchedVerdict).toBeUndefined();
+    host.tasks.turns.recordReport(host.ids.BUILD!, {
+      text: "Recorded the fixture outcome.",
+      actor: "crewmate",
+      declared: { result: { messageKey: message, verdict: "acted" } },
+    });
+    expect((host.state() as Record<string, unknown>).matchedVerdict).toBe("acted");
+  } finally {
+    await host.close();
   }
 });

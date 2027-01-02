@@ -3,7 +3,7 @@
   "exclusions": [
     {
       "id": "household-evaluation-observations",
-      "reason": "Developer-only evaluation tooling records and checks disposable Google effects, attempts, card observations and message-bound reports while retaining the incomplete-run refusal; the shipped app does not change."
+      "reason": "Developer-only evaluation tooling records and checks disposable Google effects, native task outcomes, attempts, card observations and message-bound reports while retaining the incomplete-run refusal; the shipped app does not change."
     }
   ]
 }

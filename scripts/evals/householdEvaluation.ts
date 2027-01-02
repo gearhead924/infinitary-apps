@@ -209,6 +209,7 @@ export function buildHouseholdEvaluation(options: {
       account: options.account,
       releaseBinding: { ...releaseBinding },
       allowReads: true,
+      allowThreadTasks: model.event.source === "gmail",
     };
   });
   const evaluation: EvaluationModule = {

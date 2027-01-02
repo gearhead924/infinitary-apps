@@ -10,7 +10,10 @@ import { sheetEffects } from "./householdSheetEffects.ts";
 import { householdInstant } from "./householdDates.ts";
 import { observeHouseholdIntegrations } from "./householdObservation.ts";
 import { recordedHouseholdVerdict } from "./householdVerdict.ts";
+import { nativeHouseholdVerdict } from "./householdNativeVerdict.ts";
 import type { ReleaseBinding } from "./runner.ts";
+import type { TaskService } from "../../src/core/tasks/taskService.ts";
+import type { TaskIntegrations } from "../../src/core/integrations/serviceTypes.ts";
 
 export type HouseholdCase = ApprovalCase & {
   mail: { from: string; subject: string; text: string; labels?: string[] }[];
@@ -32,6 +35,7 @@ export type HouseholdCase = ApprovalCase & {
   }[];
   releaseBinding?: ReleaseBinding;
   allowReads: boolean;
+  allowThreadTasks?: boolean;
 };
 
 export function householdCaseFingerprint(fixture: HouseholdCase): string {
@@ -47,6 +51,7 @@ export function householdCaseFingerprint(fixture: HouseholdCase): string {
         sheets: fixture.sheets,
         releaseBinding: fixture.releaseBinding,
         allowReads: fixture.allowReads,
+        allowThreadTasks: fixture.allowThreadTasks,
       }),
     )
     .digest("hex");
@@ -72,7 +77,9 @@ export const householdHost: typeof approvalHost = async (
   const fingerprint = householdCaseFingerprint(fixture);
   if (fixture.calendar?.some((event) => event.ours !== undefined || event.cal !== undefined))
     throw new Error("Shared calendar ownership or explicit calendar destination is not supported by the evaluation host");
-  const world = await householdGoogle(dir, fixture.account);
+  let nativeTasks: TaskService | undefined;
+  let caller = "household-eval";
+  const world = await householdGoogle(dir, fixture.account, fixture.allowThreadTasks ? { nativeTasks: () => nativeTasks } : {});
   try {
     if (fixture.now) world.google.knobs.now = () => Date.parse(householdInstant(fixture.now!));
     let thread: string | undefined;
@@ -153,20 +160,17 @@ export const householdHost: typeof approvalHost = async (
       });
     }
     if (fixture.allowReads) allowIntegrationReads(world.service);
-    const observation = observeHouseholdIntegrations(
-      world.service.forTask("household-eval"),
-      () => ({
-        calls: world.google.calls().map(({ service, tool, args }) => ({ service, tool, args })),
-        drafts: world.google.drafts,
-        sent: world.google.sent,
-        mail: Object.fromEntries(world.google.mail),
-        files: Object.fromEntries(world.google.files),
-        calendars: Object.fromEntries(
-          [...world.google.calendar.calendars].map(([id, events]) => [id, [...events.values()]]),
-        ),
-      }),
-    );
-    const integrations = observation.reach;
+    let observedReach: TaskIntegrations | undefined;
+    const taskReach = () => {
+      if (!observedReach) throw new Error("The disposable integration journal is not ready");
+      return observedReach;
+    };
+    const integrations: TaskIntegrations = {
+      list: (signal) => taskReach().list(signal),
+      show: (name, signal) => taskReach().show(name, signal),
+      call: (name, action, input, signal, reason) => taskReach().call(name, action, input, signal, reason),
+      ahead: (rows, signal) => taskReach().ahead!(rows, signal),
+    };
     const host = await approvalHost(
       {
         ...test,
@@ -176,12 +180,47 @@ export const householdHost: typeof approvalHost = async (
           ...(eventMessageKey ? [`Event message ID: ${eventMessageKey}`] : []),
         ].join("\n"),
         evalIntegrations: integrations,
+        ...(fixture.allowThreadTasks && fixture.now ? { taskClock: () => Date.parse(householdInstant(fixture.now!)) } : {}),
       },
       dir,
       model,
       protectedDirs,
       sourceSeat,
     );
+    if (fixture.allowThreadTasks) {
+      try {
+        const taskId = host.ids.BUILD;
+        const projectId = taskId && host.tasks.get(taskId)?.projectId;
+        if (!taskId || !projectId || !fixture.account || !fixture.now)
+          throw new Error("Native thread fixtures need a project, account and clock");
+        nativeTasks = host.tasks;
+        caller = taskId;
+        const row = world.service.view().integrations.find((entry) => entry.actions.some((action) => action.name === "gmail_thread_task"));
+        if (!row) throw new Error("Native thread action is unavailable");
+        world.service.configure(row.id, { useOn: [projectId] });
+        const configured = world.service.view().integrations.find((entry) => entry.id === row.id);
+        if (!configured) throw new Error("Native thread connection is unavailable");
+        world.service.setRule(row.id, "gmail_thread_task", true, configured.runsRevision);
+      } catch (error) {
+        await host.close();
+        throw error;
+      }
+    }
+    const observation = observeHouseholdIntegrations(world.service.forTask(caller), () => ({
+      calls: world.google.calls().map(({ service, tool, args }) => ({ service, tool, args })),
+      drafts: world.google.drafts,
+      sent: world.google.sent,
+      mail: Object.fromEntries(world.google.mail),
+      files: Object.fromEntries(world.google.files),
+      calendars: Object.fromEntries(
+        [...world.google.calendar.calendars].map(([id, events]) => [id, [...events.values()]]),
+      ),
+      ...(fixture.allowThreadTasks ? { native: {
+        caller,
+        tasks: Object.fromEntries(host.tasks.list().map((record) => [record.id, { record, events: host.tasks.timeline(record.id) }])),
+      } } : {}),
+    }));
+    observedReach = observation.reach;
     const state = host.state;
     const lastSeedReport = Math.max(
       0,
@@ -201,10 +240,14 @@ export const householdHost: typeof approvalHost = async (
           .reportEntries(host.ids.BUILD!)
           .map(({ eventId, at, actor, text, result }) => ({ eventId, at, actor, text, result }));
         const cardJournal = host.cards.observationsForTask(host.ids.BUILD!);
+        const reported = recordedHouseholdVerdict(storedReports, lastSeedReport, eventMessageKey);
+        const nativeVerdict = fixture.allowThreadTasks ? nativeHouseholdVerdict(journal, fingerprint, thread, eventMessageKey) : undefined;
         return {
           ...state(),
           caseBinding: fingerprint,
-          recordedVerdict: recordedHouseholdVerdict(storedReports, lastSeedReport, eventMessageKey),
+          recordedVerdict: reported,
+          nativeVerdict,
+          matchedVerdict: nativeVerdict && nativeVerdict === reported ? nativeVerdict : undefined,
           cardAudit: {
             caseBinding: fingerprint,
             complete: false as const,
