@@ -16,6 +16,7 @@ import { labelEffects } from "../scripts/evals/householdLabelEffects";
 import { mailEffects } from "../scripts/evals/householdMailEffects";
 import {
   nativeThreadClaimRelease,
+  nativeThreadClaimRenewal,
   nativeThreadClose,
   nativeThreadCreation,
   nativeThreadUnchanged,
@@ -1382,6 +1383,114 @@ it.each([
       }
       expect(verify(corrupted)).toBeUndefined();
     }
+  } finally {
+    await host.close();
+  }
+});
+
+it("observes a rolling native claim renewal", async () => {
+  const base = radarCare.cases.find((entry) => entry.id === "crew-keep")!;
+  const fixture = {
+    ...base,
+    project: true,
+    account: "owner@example.invalid",
+    allowReads: true,
+    allowThreadTasks: true,
+    now: "2026-10-26T09:00",
+    mail: [{ from: "sender@example.invalid", subject: "Fixture", text: "Example" }],
+    nativeSeed: { title: "Prior fixture thread", claim: { owner: "home" }, at: "2026-10-01T09:00" },
+  };
+  const host = await householdHost(
+    fixture as typeof base,
+    scratchDir("household-native-renewal-"),
+    { provider: "openai-codex", id: "fixture" },
+    [],
+  );
+  try {
+    const google = (host.state() as Record<string, unknown>).google as {
+      observation: { initial: { mail: Record<string, unknown> } };
+    };
+    const message = Object.keys(google.observation.initial.mail)[0]!;
+    const task = host.tasks.list().find((entry) => entry.title === fixture.nativeSeed.title)!;
+    const shell = servedInArm("tools", "builder", host).spec.tools.find(
+      ({ name }) => name === "bash",
+    )!;
+    const read = await shell.run({
+      command: `infinitary-integrations-axi call Google gmail_thread_task '${JSON.stringify({ op: "read", thread: message })}' --reason 'Read the disposable prior claim.'`,
+    });
+    const result = JSON.parse(fencedSpans(read.text)[0]!.words) as { task: { revision: string } };
+    const input = {
+      op: "record",
+      thread: message,
+      message,
+      verdict: "acted",
+      change: { expected: result.task.revision, claim: { owner: "home" } },
+    };
+    await shell.run({
+      command: `infinitary-integrations-axi call Google gmail_thread_task '${JSON.stringify(input)}' --reason 'Renew the disposable claim.'`,
+    });
+    expect(host.tasks.timeline(task.id).at(-1)?.data).toEqual({
+      gmailThreadClaim: {
+        owner: "home",
+        expiresAt: Date.parse("2026-10-26T13:00:00Z") + 30 * 86_400_000,
+      },
+      journal: true,
+    });
+    expect((host.state() as Record<string, unknown>).nativeClaimRenewal).toEqual({
+      kind: "claim-renewal",
+      id: task.id,
+      key: task.key,
+      claim: { owner: "home", expiresAt: Date.parse("2026-10-26T13:00:00Z") + 30 * 86_400_000 },
+    });
+    type Snapshot = {
+      native: { tasks: Record<string, { record: { title: string }; events: { data: unknown }[] }> };
+    };
+    const journal = (
+      (host.state() as Record<string, unknown>).google as {
+        observation: {
+          caseBinding: string;
+          operations: {
+            answer: { text: string; refused?: string };
+            input: { change: { claim: { owner: string }; expected: string } };
+            after: Snapshot;
+          }[];
+          final: Snapshot;
+        };
+      }
+    ).observation;
+    const now = Date.parse("2026-10-26T13:00:00Z");
+    const verify = (value: unknown, binding = journal.caseBinding) =>
+      nativeThreadClaimRenewal(value, binding, fixture.account, message, message, now);
+    expect(verify(journal)).toEqual({
+      kind: "claim-renewal",
+      id: task.id,
+      key: task.key,
+      claim: { owner: "home", expiresAt: now + 30 * 86_400_000 },
+    });
+    expect(verify(journal, "0".repeat(64))).toBeUndefined();
+    const refused = structuredClone(journal);
+    refused.operations.at(-1)!.answer.refused = "held";
+    expect(verify(refused)).toBeUndefined();
+    const differentOwner = structuredClone(journal);
+    differentOwner.operations.at(-1)!.input.change.claim.owner = "other";
+    expect(verify(differentOwner)).toBeUndefined();
+    const stale = structuredClone(journal);
+    stale.operations.at(-1)!.input.change.expected = "stale";
+    expect(verify(stale)).toBeUndefined();
+    const wrongExpiry = structuredClone(journal);
+    for (const snapshot of [wrongExpiry.operations.at(-1)!.after, wrongExpiry.final]) {
+      snapshot.native.tasks[task.id]!.events.at(-1)!.data = {
+        gmailThreadClaim: { owner: "home", expiresAt: now + 1 },
+        journal: true,
+      };
+    }
+    expect(verify(wrongExpiry)).toBeUndefined();
+    const wrongResponse = structuredClone(journal);
+    wrongResponse.operations.at(-1)!.answer.text = "not a correlated result";
+    expect(verify(wrongResponse)).toBeUndefined();
+    const unrelated = structuredClone(journal);
+    unrelated.final.native.tasks[host.ids.BUILD!]!.record.title = "Unrelated mutation";
+    expect(verify(unrelated)).toBeUndefined();
   } finally {
     await host.close();
   }

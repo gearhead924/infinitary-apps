@@ -11,7 +11,7 @@ import { householdInstant } from "./householdDates.ts";
 import { observeHouseholdIntegrations } from "./householdObservation.ts";
 import { recordedHouseholdVerdict } from "./householdVerdict.ts";
 import { nativeHouseholdVerdict } from "./householdNativeVerdict.ts";
-import { nativeThreadClaimRelease, nativeThreadClose, nativeThreadCreation, nativeThreadUnchanged, nativeThreadUpdate } from "./householdNativeThreadEffects.ts";
+import { nativeThreadClaimRelease, nativeThreadClaimRenewal, nativeThreadClose, nativeThreadCreation, nativeThreadUnchanged, nativeThreadUpdate } from "./householdNativeThreadEffects.ts";
 import type { ReleaseBinding } from "./runner.ts";
 import type { TaskService } from "../../src/core/tasks/taskService.ts";
 import type { TaskIntegrations } from "../../src/core/integrations/serviceTypes.ts";
@@ -288,6 +288,9 @@ export const householdHost: typeof approvalHost = async (
         const nativeUnchanged = fixture.allowThreadTasks && fixture.account && fixture.now && thread && eventMessageKey
           ? nativeThreadUnchanged(journal, fingerprint, fixture.account, thread, eventMessageKey, Date.parse(householdInstant(fixture.now)))
           : undefined;
+        const nativeClaimRenewal = fixture.allowThreadTasks && fixture.account && fixture.now && thread && eventMessageKey
+          ? nativeThreadClaimRenewal(journal, fingerprint, fixture.account, thread, eventMessageKey, Date.parse(householdInstant(fixture.now)))
+          : undefined;
         return {
           ...state(),
           caseBinding: fingerprint,
@@ -295,6 +298,7 @@ export const householdHost: typeof approvalHost = async (
           nativeVerdict,
           nativeCreation,
           nativeClaimRelease,
+          nativeClaimRenewal,
           nativeUpdate,
           nativeClose,
           nativeUnchanged,

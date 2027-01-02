@@ -214,12 +214,60 @@ export function nativeThreadClaimRelease(
   message: string,
   now: number,
 ): { kind: "claim-release"; id: string; key: string } | undefined {
+  const result = nativeThreadClaimChange(
+    "claim-release",
+    journal,
+    binding,
+    mailbox,
+    thread,
+    message,
+    now,
+  );
+  return result?.kind === "claim-release"
+    ? { kind: "claim-release", id: result.id, key: result.key }
+    : undefined;
+}
+
+export function nativeThreadClaimRenewal(
+  journal: unknown,
+  binding: string,
+  mailbox: string,
+  thread: string,
+  message: string,
+  now: number,
+): { kind: "claim-renewal"; id: string; key: string; claim: Claim } | undefined {
+  const result = nativeThreadClaimChange(
+    "claim-renewal",
+    journal,
+    binding,
+    mailbox,
+    thread,
+    message,
+    now,
+  );
+  return result?.kind === "claim-renewal" && result.claim
+    ? { kind: "claim-renewal", id: result.id, key: result.key, claim: result.claim }
+    : undefined;
+}
+
+function nativeThreadClaimChange(
+  kind: "claim-release" | "claim-renewal",
+  journal: unknown,
+  binding: string,
+  mailbox: string,
+  thread: string,
+  message: string,
+  now: number,
+):
+  | { kind: "claim-release" | "claim-renewal"; id: string; key: string; claim: Claim | null }
+  | undefined {
   try {
     if (
       !Number.isSafeInteger(now) ||
       now <= 0 ||
       !/^[^@\s]+@(?:[a-z0-9-]+\.)*example\.invalid$/i.test(mailbox) ||
-      nativeHouseholdVerdict(journal, binding, thread, message, mailbox, now) !== "noise" ||
+      nativeHouseholdVerdict(journal, binding, thread, message, mailbox, now) !==
+        (kind === "claim-release" ? "noise" : "acted") ||
       !object(journal) ||
       !object(journal.initial) ||
       !object(journal.initial.native) ||
@@ -250,7 +298,7 @@ export function nativeThreadClaimRelease(
     if (
       !change ||
       typeof change.expected !== "string" ||
-      change.claim !== null ||
+      (kind === "claim-release" ? change.claim !== null : !change.claim) ||
       change.task ||
       change.close
     )
@@ -361,6 +409,11 @@ export function nativeThreadClaimRelease(
         identity(record.key, record.title, record.goal, record.status, record.updatedAt, claim)
     )
       return;
+    const renewed =
+      kind === "claim-renewal" && change.claim
+        ? { owner: change.claim.owner, expiresAt: now + 30 * 86_400_000 }
+        : null;
+    if (renewed && renewed.owner !== claim.owner) return;
     if (
       next.length !== prior.length + 1 ||
       !prior.every((event: unknown, index: number) => isDeepStrictEqual(event, next[index]))
@@ -378,7 +431,7 @@ export function nativeThreadClaimRelease(
       released.kind !== "note" ||
       released.ref !== ref ||
       released.feed !== false ||
-      !isDeepStrictEqual(released.data, { gmailThreadClaim: null, journal: true })
+      !isDeepStrictEqual(released.data, { gmailThreadClaim: renewed, journal: true })
     )
       return;
     const priorIds = new Set<number>();
@@ -421,18 +474,18 @@ export function nativeThreadClaimRelease(
       title: record.title,
       goal: record.goal,
       status: record.status,
-      claim: null,
+      claim: renewed,
       revision: identity(
         record.key,
         record.title,
         record.goal,
         record.status,
         record.updatedAt,
-        null,
+        renewed,
       ),
     };
     if (!object(response) || !isDeepStrictEqual(response.task, task)) return;
-    return { kind: "claim-release", id, key: record.key };
+    return { kind, id, key: record.key, claim: renewed };
   } catch {
     return;
   }
