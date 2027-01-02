@@ -5,6 +5,7 @@ import { approvalHost, refuseOverlap } from "./host.ts";
 import { householdGoogle } from "./householdGoogle.ts";
 import { calendarEffects } from "./householdCalendarEffects.ts";
 import { mailEffects } from "./householdMailEffects.ts";
+import { labelEffects } from "./householdLabelEffects.ts";
 import { sheetEffects } from "./householdSheetEffects.ts";
 import { householdInstant } from "./householdDates.ts";
 import { observeHouseholdIntegrations } from "./householdObservation.ts";
@@ -244,6 +245,7 @@ export const householdHost: typeof approvalHost = async (
           google: {
             observation: journal,
             calendarEvidence: calendarEffects(journal),
+            labelEvidence: labelEffects(journal),
             sheetEvidence: sheetEffects(journal),
             mailEvidence: fixture.account
               ? mailEffects(journal, fixture.account)

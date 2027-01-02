@@ -12,6 +12,7 @@ import {
   householdCaseFingerprint,
   householdHost,
 } from "../scripts/evals/householdHost";
+import { labelEffects } from "../scripts/evals/householdLabelEffects";
 import { mailEffects } from "../scripts/evals/householdMailEffects";
 import { observeHouseholdIntegrations } from "../scripts/evals/householdObservation";
 import { sheetEffects } from "../scripts/evals/householdSheetEffects";
@@ -286,6 +287,7 @@ it("serves the production crewmate the isolated integrations command", async () 
       };
       calendarEvidence: { complete: boolean; effects: unknown[] };
       mailEvidence: { complete: boolean; effects: unknown[] };
+      labelEvidence: { complete: boolean; effects: unknown[] };
       sheetEvidence: { complete: boolean; effects: unknown[] };
     };
     expect
@@ -305,6 +307,7 @@ it("serves the production crewmate the isolated integrations command", async () 
     });
     expect(googleState.calendarEvidence).toEqual({ complete: true, effects: [] });
     expect(googleState.mailEvidence).toEqual({ complete: true, effects: [] });
+    expect(googleState.labelEvidence).toEqual({ complete: true, effects: [] });
     expect(googleState.sheetEvidence).toEqual({ complete: true, effects: [] });
     expect(googleState.observation.operations.map(({ action }) => action)).toEqual([
       "list_events",
@@ -613,4 +616,42 @@ it("binds a stable seeded message ID into the approved event prompt", async () =
   expect(observed[1]?.turn).toEqual(observed[0]?.turn);
   expect(observed[2]?.ids).not.toEqual(observed[0]?.ids);
   expect(observed[2]?.turn).not.toEqual(observed[0]?.turn);
+});
+
+it("correlates a disposable Gmail label write with the production response", async () => {
+  const world = await householdGoogle(
+    scratchDir("household-label-effects-"),
+    "owner@example.invalid",
+  );
+  try {
+    const id = world.google.deliver({
+      from: "sender@example.invalid",
+      subject: "Fixture",
+      text: "Example",
+    });
+    const row = world.service
+      .view()
+      .integrations.find((entry) =>
+        entry.actions.some((action) => action.name === "label_message"),
+      )!;
+    world.service.setRule(row.id, "label_message", true, row.runsRevision);
+    const observed = observeHouseholdIntegrations(world.service.forTask("label-case"), () => ({
+      mail: Object.fromEntries(world.google.mail),
+    }));
+    const result = await observed.reach.call(
+      "Google",
+      "label_message",
+      { id, add: ["Receipts"], remove: ["UNREAD"] },
+      undefined,
+      "Update the disposable fixture labels.",
+    );
+    expect(result.refused).toBeUndefined();
+    expect(result.asking).toBeUndefined();
+    expect(labelEffects(observed.state())).toEqual({
+      complete: true,
+      effects: [{ operation: 1, id, added: ["Label_3"], removed: ["UNREAD"] }],
+    });
+  } finally {
+    await world.close();
+  }
 });
