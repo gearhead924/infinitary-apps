@@ -1040,6 +1040,7 @@
   {"said":{"m":"cardRequiredActionTerminalOpen","a":{"computer":"‹computer›"}},"words":"This step is already open in your terminal on ‹computer›."},
   {"said":{"m":"cardRequiredActionTerminalOpened","a":{"computer":"‹computer›"}},"words":"Opened in your terminal on ‹computer›. Nothing runs until you press Return there."},
   {"said":{"m":"cardRequiredActionTerminalRan","a":{"computer":"‹computer›","exit":"‹exit›"}},"words":"It ran in your terminal on ‹computer› and exited with status ‹exit›."},
+  {"said":{"m":"cardRequiredActionTerminalReportFailure","a":{"action":"‹action›"}},"words":"Run in Terminal shares the result in this thread. If the command fails and no result for that run appears here, tell us what happened and choose ‹action›."},
   {"said":{"m":"cardRequiredActionTerminalRun"},"words":"Run in Terminal"},
   {"said":{"m":"cardRequiredActionTerminalUnknown","a":{"computer":"‹computer›"}},"words":"The result did not come back from ‹computer›, so the step still waits."},
   {"said":{"m":"cardRequiredActionTerminalVersion","a":{"version":"‹version›"}},"words":"At version ‹version›, with nothing uncommitted"},

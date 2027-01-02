@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "id": "terminal-failure-receipt",
+      "kind": "fix",
+      "area": "cards",
+      "title": "Report a terminal failure only when no result comes back",
+      "body": "Run in Terminal shares its result in the step’s thread. If that result is there, you don’t need to paste the output or report the failure again.",
+      "picture": {
+        "dark": "terminal-failure-receipt-dark.webp",
+        "light": "terminal-failure-receipt-light.webp",
+        "alt": "A terminal step card asks for a failure report only if the result is missing from the thread"
+      },
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

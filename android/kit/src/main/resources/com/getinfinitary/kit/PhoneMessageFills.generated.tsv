@@ -1081,6 +1081,7 @@ cardRequiredActionTerminalOlder	computer
 cardRequiredActionTerminalOpen	computer	
 cardRequiredActionTerminalOpened	computer	
 cardRequiredActionTerminalRan	computer,exit	
+cardRequiredActionTerminalReportFailure	action	
 cardRequiredActionTerminalRun		
 cardRequiredActionTerminalUnknown	computer	
 cardRequiredActionTerminalVersion	version	

@@ -1265,6 +1265,7 @@
     <string name="cardRequiredActionTerminalOpen">Dieser Schritt ist bereits in deinem Terminal auf %1$s geöffnet.</string>
     <string name="cardRequiredActionTerminalOpened">In deinem Terminal auf %1$s geöffnet. Nichts läuft, bevor du dort Return drückst.</string>
     <string name="cardRequiredActionTerminalRan">Er lief in deinem Terminal auf %1$s und endete mit Status %2$s.</string>
+    <string name="cardRequiredActionTerminalReportFailure">„Im Terminal ausführen“ zeigt das Ergebnis in diesem Verlauf. Wenn der Befehl fehlschlägt und hier kein Ergebnis für diesen Lauf steht, beschreibe, was passiert ist, und wähle „%1$s“.</string>
     <string name="cardRequiredActionTerminalRun">Im Terminal ausführen</string>
     <string name="cardRequiredActionTerminalUnknown">Das Ergebnis kam nicht von %1$s zurück, also wartet der Schritt weiter.</string>
     <string name="cardRequiredActionTerminalVersion">Auf Version %1$s, ohne nicht übernommene Änderungen</string>

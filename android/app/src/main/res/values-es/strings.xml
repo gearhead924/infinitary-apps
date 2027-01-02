@@ -1325,6 +1325,7 @@
     <string name="cardRequiredActionTerminalOpen">Este paso ya está abierto en tu terminal en %1$s.</string>
     <string name="cardRequiredActionTerminalOpened">Abierto en tu terminal en %1$s. No se ejecuta nada hasta que pulses Return allí.</string>
     <string name="cardRequiredActionTerminalRan">Se ejecutó en tu terminal en %1$s y terminó con estado %2$s.</string>
+    <string name="cardRequiredActionTerminalReportFailure">«Ejecutar en Terminal» comparte el resultado en este hilo. Si el comando falla y no ves aquí el resultado de ese intento, cuenta qué pasó y elige «%1$s».</string>
     <string name="cardRequiredActionTerminalRun">Ejecutar en Terminal</string>
     <string name="cardRequiredActionTerminalUnknown">El resultado no volvió desde %1$s, así que el paso sigue esperando.</string>
     <string name="cardRequiredActionTerminalVersion">En la versión %1$s, sin nada sin confirmar</string>

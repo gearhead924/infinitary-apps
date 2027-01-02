@@ -593,6 +593,7 @@
   "cardRequiredActionTerminalOpen": "Esta etapa já está aberta no seu terminal em {computer}.",
   "cardRequiredActionTerminalOpened": "Aberto no seu terminal em {computer}. Nada é executado até você pressionar Return lá.",
   "cardRequiredActionTerminalRan": "Foi executado no seu terminal em {computer} e terminou com status {exit}.",
+  "cardRequiredActionTerminalReportFailure": "A opção “Executar no Terminal” mostra o resultado nesta conversa. Se o comando falhar e o resultado dessa tentativa não aparecer aqui, conte o que aconteceu e escolha “{action}”.",
   "cardRequiredActionTerminalRun": "Executar no Terminal",
   "cardRequiredActionTerminalUnknown": "O resultado não voltou de {computer}, então a etapa continua esperando.",
   "cardRequiredActionTerminalVersion": "Na versão {version}, sem nada por confirmar",

@@ -1505,6 +1505,7 @@
     <string name="cardRequiredActionTerminalOpen">هذه الخطوة مفتوحة بالفعل في الطرفية على %1$s.</string>
     <string name="cardRequiredActionTerminalOpened">فُتحت في الطرفية على %1$s. لن يعمل شيء حتى تضغط Return هناك.</string>
     <string name="cardRequiredActionTerminalRan">عمل الأمر في الطرفية على %1$s وانتهى بالحالة %2$s.</string>
+    <string name="cardRequiredActionTerminalReportFailure">ينشر خيار «تشغيل في الطرفية» النتيجة في هذه السلسلة. إذا فشل الأمر ولم تظهر نتيجة تلك المحاولة هنا، فصِف ما حدث واختر «%1$s».</string>
     <string name="cardRequiredActionTerminalRun">تشغيل في الطرفية</string>
     <string name="cardRequiredActionTerminalUnknown">لم تعد النتيجة من %1$s، لذا ما زالت الخطوة تنتظر.</string>
     <string name="cardRequiredActionTerminalVersion">على الإصدار %1$s، دون أي تعديلات غير محفوظة</string>

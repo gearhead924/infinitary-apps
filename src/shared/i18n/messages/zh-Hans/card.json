@@ -535,6 +535,7 @@
   "cardRequiredActionTerminalOpen": "此步骤已在 {computer} 上的终端中打开。",
   "cardRequiredActionTerminalOpened": "已在 {computer} 上的终端中打开。在那里按下 Return 键之前，什么都不会运行。",
   "cardRequiredActionTerminalRan": "已在 {computer} 上的终端中运行，退出状态为 {exit}。",
+  "cardRequiredActionTerminalReportFailure": "「在终端中运行」会在此讨论中显示结果。如果命令失败且这里没有显示那次运行的结果，请说明发生了什么，然后选择「{action}」。",
   "cardRequiredActionTerminalRun": "在终端中运行",
   "cardRequiredActionTerminalUnknown": "{computer} 没有返回结果，所以此步骤仍在等待。",
   "cardRequiredActionTerminalVersion": "位于版本 {version}，没有未提交的改动",

@@ -1205,6 +1205,7 @@
     <string name="cardRequiredActionTerminalOpen">このステップはすでに %1$s のターミナルで開いています。</string>
     <string name="cardRequiredActionTerminalOpened">%1$s のターミナルで開きました。そこで Return キーを押すまで何も実行されません。</string>
     <string name="cardRequiredActionTerminalRan">%1$s のターミナルで実行され、終了ステータス %2$s で終わりました。</string>
+    <string name="cardRequiredActionTerminalReportFailure">「ターミナルで実行」の結果はこのスレッドに表示されます。コマンドが失敗し、その実行結果がここに表示されない場合は、何が起きたかを書いて「%1$s」を選んでください。</string>
     <string name="cardRequiredActionTerminalRun">ターミナルで実行</string>
     <string name="cardRequiredActionTerminalUnknown">%1$s から結果が戻らなかったため、このステップはまだ待っています。</string>
     <string name="cardRequiredActionTerminalVersion">バージョン %1$s、未コミットの変更なし</string>

@@ -535,6 +535,7 @@
   "cardRequiredActionTerminalOpen": "このステップはすでに {computer} のターミナルで開いています。",
   "cardRequiredActionTerminalOpened": "{computer} のターミナルで開きました。そこで Return キーを押すまで何も実行されません。",
   "cardRequiredActionTerminalRan": "{computer} のターミナルで実行され、終了ステータス {exit} で終わりました。",
+  "cardRequiredActionTerminalReportFailure": "「ターミナルで実行」の結果はこのスレッドに表示されます。コマンドが失敗し、その実行結果がここに表示されない場合は、何が起きたかを書いて「{action}」を選んでください。",
   "cardRequiredActionTerminalRun": "ターミナルで実行",
   "cardRequiredActionTerminalUnknown": "{computer} から結果が戻らなかったため、このステップはまだ待っています。",
   "cardRequiredActionTerminalVersion": "バージョン {version}、未コミットの変更なし",

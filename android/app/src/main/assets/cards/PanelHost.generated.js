@@ -41066,6 +41066,40 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `It ran in your terminal on ${computer} and exited with status ${exit}.`;
   }
+  function cardRequiredActionTerminalReportFailure(input2) {
+    const action = input2.action;
+    switch (currentLanguage()) {
+      case "ar":
+        return `ينشر خيار «تشغيل في الطرفية» النتيجة في هذه السلسلة. إذا فشل الأمر ولم تظهر نتيجة تلك المحاولة هنا، فصِف ما حدث واختر «${action}».`;
+      case "de":
+        return `„Im Terminal ausführen“ zeigt das Ergebnis in diesem Verlauf. Wenn der Befehl fehlschlägt und hier kein Ergebnis für diesen Lauf steht, beschreibe, was passiert ist, und wähle „${action}“.`;
+      case "es":
+        return `«Ejecutar en Terminal» comparte el resultado en este hilo. Si el comando falla y no ves aquí el resultado de ese intento, cuenta qué pasó y elige «${action}».`;
+      case "fr":
+        return `« Exécuter dans Terminal » affiche le résultat dans ce fil. Si la commande échoue et que le résultat de cette exécution n’apparaît pas ici, décrivez ce qui s’est passé et choisissez « ${action} ».`;
+      case "ja":
+        return `「ターミナルで実行」の結果はこのスレッドに表示されます。コマンドが失敗し、その実行結果がここに表示されない場合は、何が起きたかを書いて「${action}」を選んでください。`;
+      case "ko":
+        return `‘터미널에서 실행’ 결과는 이 스레드에 표시돼요. 명령이 실패했는데 해당 실행 결과가 여기에 없다면, 무슨 일이 있었는지 적고 ‘${action}’을 선택하세요.`;
+      case "pl":
+        return `Opcja „Uruchom w Terminalu” pokazuje wynik w tym wątku. Jeśli polecenie się nie powiedzie i nie ma tu wyniku tej próby, opisz, co się stało, i wybierz „${action}”.`;
+      case "pt-BR":
+        return `A opção “Executar no Terminal” mostra o resultado nesta conversa. Se o comando falhar e o resultado dessa tentativa não aparecer aqui, conte o que aconteceu e escolha “${action}”.`;
+      case "ru":
+        return `Результат действия «Выполнить в Терминале» появляется в этой переписке. Если команда завершилась ошибкой и результата этого запуска здесь нет, опишите, что произошло, и выберите «${action}».`;
+      case "vi":
+        return `“Chạy trong Terminal” hiển thị kết quả trong chuỗi trao đổi này. Nếu lệnh thất bại mà kết quả của lần chạy đó không xuất hiện ở đây, hãy mô tả điều đã xảy ra rồi chọn “${action}”.`;
+      case "zh-Hans":
+        return `「在终端中运行」会在此讨论中显示结果。如果命令失败且这里没有显示那次运行的结果，请说明发生了什么，然后选择「${action}」。`;
+      case "zh-Hant":
+        return `「在終端機中執行」會在這個討論串顯示結果。如果指令失敗，且這裡沒有顯示該次執行的結果，請說明發生了什麼事，再選擇「${action}」。`;
+      case "en-XA":
+        return `[Ŕûñ îñ Ţéŕɱîñáļ šĥáŕéš ţĥé ŕéšûļţ îñ ţĥîš ţĥŕéáð. Îƒ ţĥé çöɱɱáñð ƒáîļš áñð ñö ŕéšûļţ ƒöŕ ţĥáţ ŕûñ áþþéáŕš ĥéŕé, ţéļļ ûš ŵĥáţ ĥáþþéñéð áñð çĥööšé ${action}. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Run in Terminal shares the result in this thread. If the command fails and no result for that run appears here, tell us what happened and choose ‬${action}‮.‬`;
+    }
+    return `Run in Terminal shares the result in this thread. If the command fails and no result for that run appears here, tell us what happened and choose ${action}.`;
+  }
   function cardRequiredActionTerminalRun() {
     switch (currentLanguage()) {
       case "ar":
@@ -263298,6 +263332,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardRequiredActionTerminalOpen,
     cardRequiredActionTerminalOpened,
     cardRequiredActionTerminalRan,
+    cardRequiredActionTerminalReportFailure,
     cardRequiredActionTerminalRun,
     cardRequiredActionTerminalUnknown,
     cardRequiredActionTerminalVersion,
@@ -270390,6 +270425,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardRequiredActionTerminalOpen": ["computer"],
     "cardRequiredActionTerminalOpened": ["computer"],
     "cardRequiredActionTerminalRan": ["computer", "exit"],
+    "cardRequiredActionTerminalReportFailure": ["action"],
     "cardRequiredActionTerminalRun": [],
     "cardRequiredActionTerminalUnknown": ["computer"],
     "cardRequiredActionTerminalVersion": ["version"],

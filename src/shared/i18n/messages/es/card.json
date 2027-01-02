@@ -593,6 +593,7 @@
   "cardRequiredActionTerminalOpen": "Este paso ya está abierto en tu terminal en {computer}.",
   "cardRequiredActionTerminalOpened": "Abierto en tu terminal en {computer}. No se ejecuta nada hasta que pulses Return allí.",
   "cardRequiredActionTerminalRan": "Se ejecutó en tu terminal en {computer} y terminó con estado {exit}.",
+  "cardRequiredActionTerminalReportFailure": "«Ejecutar en Terminal» comparte el resultado en este hilo. Si el comando falla y no ves aquí el resultado de ese intento, cuenta qué pasó y elige «{action}».",
   "cardRequiredActionTerminalRun": "Ejecutar en Terminal",
   "cardRequiredActionTerminalUnknown": "El resultado no volvió desde {computer}, así que el paso sigue esperando.",
   "cardRequiredActionTerminalVersion": "En la versión {version}, sin nada sin confirmar",

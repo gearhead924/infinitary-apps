@@ -1265,6 +1265,7 @@
     <string name="cardRequiredActionTerminalOpen">This step is already open in your terminal on %1$s.</string>
     <string name="cardRequiredActionTerminalOpened">Opened in your terminal on %1$s. Nothing runs until you press Return there.</string>
     <string name="cardRequiredActionTerminalRan">It ran in your terminal on %1$s and exited with status %2$s.</string>
+    <string name="cardRequiredActionTerminalReportFailure">Run in Terminal shares the result in this thread. If the command fails and no result for that run appears here, tell us what happened and choose %1$s.</string>
     <string name="cardRequiredActionTerminalRun">Run in Terminal</string>
     <string name="cardRequiredActionTerminalUnknown">The result did not come back from %1$s, so the step still waits.</string>
     <string name="cardRequiredActionTerminalVersion">At version %1$s, with nothing uncommitted</string>

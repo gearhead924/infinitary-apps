@@ -1385,6 +1385,7 @@
     <string name="cardRequiredActionTerminalOpen">Ten krok jest już otwarty w twoim terminalu na komputerze %1$s.</string>
     <string name="cardRequiredActionTerminalOpened">Otwarto w twoim terminalu na komputerze %1$s. Nic się nie uruchomi, dopóki nie naciśniesz tam klawisza Return.</string>
     <string name="cardRequiredActionTerminalRan">Polecenie uruchomiło się w twoim terminalu na komputerze %1$s i zakończyło ze statusem %2$s.</string>
+    <string name="cardRequiredActionTerminalReportFailure">Opcja „Uruchom w Terminalu” pokazuje wynik w tym wątku. Jeśli polecenie się nie powiedzie i nie ma tu wyniku tej próby, opisz, co się stało, i wybierz „%1$s”.</string>
     <string name="cardRequiredActionTerminalRun">Uruchom w Terminalu</string>
     <string name="cardRequiredActionTerminalUnknown">Wynik nie wrócił z komputera %1$s, więc krok nadal czeka.</string>
     <string name="cardRequiredActionTerminalVersion">W wersji %1$s, bez zmian niezapisanych w commicie</string>

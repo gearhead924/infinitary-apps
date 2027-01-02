@@ -535,6 +535,7 @@
   "cardRequiredActionTerminalOpen": "Bước này đã được mở trong terminal của bạn trên {computer}.",
   "cardRequiredActionTerminalOpened": "Đã mở trong terminal của bạn trên {computer}. Không có gì chạy cho đến khi bạn nhấn Return ở đó.",
   "cardRequiredActionTerminalRan": "Lệnh đã chạy trong terminal của bạn trên {computer} và kết thúc với mã trạng thái {exit}.",
+  "cardRequiredActionTerminalReportFailure": "“Chạy trong Terminal” hiển thị kết quả trong chuỗi trao đổi này. Nếu lệnh thất bại mà kết quả của lần chạy đó không xuất hiện ở đây, hãy mô tả điều đã xảy ra rồi chọn “{action}”.",
   "cardRequiredActionTerminalRun": "Chạy trong Terminal",
   "cardRequiredActionTerminalUnknown": "Kết quả không gửi về từ {computer}, nên bước này vẫn đang chờ.",
   "cardRequiredActionTerminalVersion": "Ở phiên bản {version}, không có thay đổi chưa commit",

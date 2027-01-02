@@ -1087,6 +1087,7 @@ object PhoneMessages {
     fun `cardRequiredActionTerminalOpen`(`computer`: String): String = PhoneWords.format("cardRequiredActionTerminalOpen", listOf(`computer`))
     fun `cardRequiredActionTerminalOpened`(`computer`: String): String = PhoneWords.format("cardRequiredActionTerminalOpened", listOf(`computer`))
     fun `cardRequiredActionTerminalRan`(`computer`: String, `exit`: String): String = PhoneWords.format("cardRequiredActionTerminalRan", listOf(`computer`, `exit`))
+    fun `cardRequiredActionTerminalReportFailure`(`action`: String): String = PhoneWords.format("cardRequiredActionTerminalReportFailure", listOf(`action`))
     fun `cardRequiredActionTerminalRun`(): String = PhoneWords.format("cardRequiredActionTerminalRun", listOf())
     fun `cardRequiredActionTerminalUnknown`(`computer`: String): String = PhoneWords.format("cardRequiredActionTerminalUnknown", listOf(`computer`))
     fun `cardRequiredActionTerminalVersion`(`version`: String): String = PhoneWords.format("cardRequiredActionTerminalVersion", listOf(`version`))

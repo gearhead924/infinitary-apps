@@ -564,6 +564,7 @@
   "cardRequiredActionTerminalOpen": "This step is already open in your terminal on {computer}.",
   "cardRequiredActionTerminalOpened": "Opened in your terminal on {computer}. Nothing runs until you press Return there.",
   "cardRequiredActionTerminalRan": "It ran in your terminal on {computer} and exited with status {exit}.",
+  "cardRequiredActionTerminalReportFailure": "Run in Terminal shares the result in this thread. If the command fails and no result for that run appears here, tell us what happened and choose {action}.",
   "cardRequiredActionTerminalRun": "Run in Terminal",
   "cardRequiredActionTerminalUnknown": "The result did not come back from {computer}, so the step still waits.",
   "cardRequiredActionTerminalVersion": "At version {version}, with nothing uncommitted",

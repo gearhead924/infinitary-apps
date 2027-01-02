@@ -1205,6 +1205,7 @@
     <string name="cardRequiredActionTerminalOpen">이 단계는 이미 %1$s의 터미널에서 열려 있어요.</string>
     <string name="cardRequiredActionTerminalOpened">%1$s의 터미널에서 열었어요. 거기서 Return 키를 누르기 전에는 아무것도 실행되지 않아요.</string>
     <string name="cardRequiredActionTerminalRan">%1$s의 터미널에서 실행됐고 상태 %2$s(으)로 끝났어요.</string>
+    <string name="cardRequiredActionTerminalReportFailure">‘터미널에서 실행’ 결과는 이 스레드에 표시돼요. 명령이 실패했는데 해당 실행 결과가 여기에 없다면, 무슨 일이 있었는지 적고 ‘%1$s’을 선택하세요.</string>
     <string name="cardRequiredActionTerminalRun">터미널에서 실행</string>
     <string name="cardRequiredActionTerminalUnknown">%1$s에서 결과가 돌아오지 않아 이 단계는 아직 기다리고 있어요.</string>
     <string name="cardRequiredActionTerminalVersion">버전 %1$s, 커밋하지 않은 변경 없음</string>

@@ -74,6 +74,19 @@ describe("a terminal step's card", () => {
     expect(body).not.toContain("Your confirmation runs nothing.");
   });
 
+  it.each(["terminal", "manual"] as const)(
+    "asks for a manual failure report only without a terminal result (%s completion)",
+    (kind) => {
+      const { body, actions } = card(kind === "manual" ? { kind, label: "Done" } : { kind });
+      expect(body).toContain("Run in Terminal shares the result in this thread.");
+      expect(body).toContain(
+        "If the command fails and no result for that run appears here, tell us what happened and choose It failed.",
+      );
+      expect(body).not.toContain("paste the output below");
+      expect(actions.find((action) => action.id === "failed")?.label).toBe("It failed");
+    },
+  );
+
   it("makes Run in Terminal the default of a step its exit completes, with I ran it myself beside it", () => {
     const { actions } = card({ kind: "terminal" });
     const run = actions.find((action) => action.id === REQUIRED_ACTION_TERMINAL);

@@ -1022,6 +1022,7 @@
 "cardRequiredActionTerminalOpen" = "هذه الخطوة مفتوحة بالفعل في الطرفية على %1$@.";
 "cardRequiredActionTerminalOpened" = "فُتحت في الطرفية على %1$@. لن يعمل شيء حتى تضغط Return هناك.";
 "cardRequiredActionTerminalRan" = "عمل الأمر في الطرفية على %1$@ وانتهى بالحالة %2$@.";
+"cardRequiredActionTerminalReportFailure" = "ينشر خيار «تشغيل في الطرفية» النتيجة في هذه السلسلة. إذا فشل الأمر ولم تظهر نتيجة تلك المحاولة هنا، فصِف ما حدث واختر «%1$@».";
 "cardRequiredActionTerminalRun" = "تشغيل في الطرفية";
 "cardRequiredActionTerminalUnknown" = "لم تعد النتيجة من %1$@، لذا ما زالت الخطوة تنتظر.";
 "cardRequiredActionTerminalVersion" = "على الإصدار %1$@، دون أي تعديلات غير محفوظة";

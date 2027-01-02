@@ -1022,6 +1022,7 @@
 "cardRequiredActionTerminalOpen" = "Este paso ya está abierto en tu terminal en %1$@.";
 "cardRequiredActionTerminalOpened" = "Abierto en tu terminal en %1$@. No se ejecuta nada hasta que pulses Return allí.";
 "cardRequiredActionTerminalRan" = "Se ejecutó en tu terminal en %1$@ y terminó con estado %2$@.";
+"cardRequiredActionTerminalReportFailure" = "«Ejecutar en Terminal» comparte el resultado en este hilo. Si el comando falla y no ves aquí el resultado de ese intento, cuenta qué pasó y elige «%1$@».";
 "cardRequiredActionTerminalRun" = "Ejecutar en Terminal";
 "cardRequiredActionTerminalUnknown" = "El resultado no volvió desde %1$@, así que el paso sigue esperando.";
 "cardRequiredActionTerminalVersion" = "En la versión %1$@, sin nada sin confirmar";

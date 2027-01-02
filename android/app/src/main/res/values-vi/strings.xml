@@ -1205,6 +1205,7 @@
     <string name="cardRequiredActionTerminalOpen">Bước này đã được mở trong terminal của bạn trên %1$s.</string>
     <string name="cardRequiredActionTerminalOpened">Đã mở trong terminal của bạn trên %1$s. Không có gì chạy cho đến khi bạn nhấn Return ở đó.</string>
     <string name="cardRequiredActionTerminalRan">Lệnh đã chạy trong terminal của bạn trên %1$s và kết thúc với mã trạng thái %2$s.</string>
+    <string name="cardRequiredActionTerminalReportFailure">“Chạy trong Terminal” hiển thị kết quả trong chuỗi trao đổi này. Nếu lệnh thất bại mà kết quả của lần chạy đó không xuất hiện ở đây, hãy mô tả điều đã xảy ra rồi chọn “%1$s”.</string>
     <string name="cardRequiredActionTerminalRun">Chạy trong Terminal</string>
     <string name="cardRequiredActionTerminalUnknown">Kết quả không gửi về từ %1$s, nên bước này vẫn đang chờ.</string>
     <string name="cardRequiredActionTerminalVersion">Ở phiên bản %1$s, không có thay đổi chưa commit</string>

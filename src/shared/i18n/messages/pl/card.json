@@ -622,6 +622,7 @@
   "cardRequiredActionTerminalOpen": "Ten krok jest już otwarty w twoim terminalu na komputerze {computer}.",
   "cardRequiredActionTerminalOpened": "Otwarto w twoim terminalu na komputerze {computer}. Nic się nie uruchomi, dopóki nie naciśniesz tam klawisza Return.",
   "cardRequiredActionTerminalRan": "Polecenie uruchomiło się w twoim terminalu na komputerze {computer} i zakończyło ze statusem {exit}.",
+  "cardRequiredActionTerminalReportFailure": "Opcja „Uruchom w Terminalu” pokazuje wynik w tym wątku. Jeśli polecenie się nie powiedzie i nie ma tu wyniku tej próby, opisz, co się stało, i wybierz „{action}”.",
   "cardRequiredActionTerminalRun": "Uruchom w Terminalu",
   "cardRequiredActionTerminalUnknown": "Wynik nie wrócił z komputera {computer}, więc krok nadal czeka.",
   "cardRequiredActionTerminalVersion": "W wersji {version}, bez zmian niezapisanych w commicie",

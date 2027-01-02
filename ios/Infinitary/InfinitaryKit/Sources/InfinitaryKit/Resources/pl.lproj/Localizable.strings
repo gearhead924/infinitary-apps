@@ -1022,6 +1022,7 @@
 "cardRequiredActionTerminalOpen" = "Ten krok jest już otwarty w twoim terminalu na komputerze %1$@.";
 "cardRequiredActionTerminalOpened" = "Otwarto w twoim terminalu na komputerze %1$@. Nic się nie uruchomi, dopóki nie naciśniesz tam klawisza Return.";
 "cardRequiredActionTerminalRan" = "Polecenie uruchomiło się w twoim terminalu na komputerze %1$@ i zakończyło ze statusem %2$@.";
+"cardRequiredActionTerminalReportFailure" = "Opcja „Uruchom w Terminalu” pokazuje wynik w tym wątku. Jeśli polecenie się nie powiedzie i nie ma tu wyniku tej próby, opisz, co się stało, i wybierz „%1$@”.";
 "cardRequiredActionTerminalRun" = "Uruchom w Terminalu";
 "cardRequiredActionTerminalUnknown" = "Wynik nie wrócił z komputera %1$@, więc krok nadal czeka.";
 "cardRequiredActionTerminalVersion" = "W wersji %1$@, bez zmian niezapisanych w commicie";

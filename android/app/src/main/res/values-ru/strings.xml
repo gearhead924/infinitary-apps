@@ -1385,6 +1385,7 @@
     <string name="cardRequiredActionTerminalOpen">Этот шаг уже открыт в вашем терминале на компьютере %1$s.</string>
     <string name="cardRequiredActionTerminalOpened">Открыто в вашем терминале на компьютере %1$s. Ничего не выполнится, пока вы не нажмёте там Return.</string>
     <string name="cardRequiredActionTerminalRan">Команда выполнилась в вашем терминале на компьютере %1$s и завершилась с кодом %2$s.</string>
+    <string name="cardRequiredActionTerminalReportFailure">Результат действия «Выполнить в Терминале» появляется в этой переписке. Если команда завершилась ошибкой и результата этого запуска здесь нет, опишите, что произошло, и выберите «%1$s».</string>
     <string name="cardRequiredActionTerminalRun">Выполнить в Терминале</string>
     <string name="cardRequiredActionTerminalUnknown">Результат не пришёл с компьютера %1$s, поэтому шаг всё ещё ждёт.</string>
     <string name="cardRequiredActionTerminalVersion">На версии %1$s, без незафиксированных правок</string>

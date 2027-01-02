@@ -1087,6 +1087,7 @@ public enum PhoneMessages {
     public static func `cardRequiredActionTerminalOpen`(`computer`: String) -> String { PhoneWords.format("cardRequiredActionTerminalOpen", [`computer`]) }
     public static func `cardRequiredActionTerminalOpened`(`computer`: String) -> String { PhoneWords.format("cardRequiredActionTerminalOpened", [`computer`]) }
     public static func `cardRequiredActionTerminalRan`(`computer`: String, `exit`: String) -> String { PhoneWords.format("cardRequiredActionTerminalRan", [`computer`, `exit`]) }
+    public static func `cardRequiredActionTerminalReportFailure`(`action`: String) -> String { PhoneWords.format("cardRequiredActionTerminalReportFailure", [`action`]) }
     public static func `cardRequiredActionTerminalRun`() -> String { PhoneWords.format("cardRequiredActionTerminalRun", []) }
     public static func `cardRequiredActionTerminalUnknown`(`computer`: String) -> String { PhoneWords.format("cardRequiredActionTerminalUnknown", [`computer`]) }
     public static func `cardRequiredActionTerminalVersion`(`version`: String) -> String { PhoneWords.format("cardRequiredActionTerminalVersion", [`version`]) }
@@ -9572,6 +9573,7 @@ extension PhoneWords {
         "cardRequiredActionTerminalOpen": ["computer"],
         "cardRequiredActionTerminalOpened": ["computer"],
         "cardRequiredActionTerminalRan": ["computer", "exit"],
+        "cardRequiredActionTerminalReportFailure": ["action"],
         "cardRequiredActionTerminalRun": [],
         "cardRequiredActionTerminalUnknown": ["computer"],
         "cardRequiredActionTerminalVersion": ["version"],

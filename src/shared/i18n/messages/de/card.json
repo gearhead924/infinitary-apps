@@ -564,6 +564,7 @@
   "cardRequiredActionTerminalOpen": "Dieser Schritt ist bereits in deinem Terminal auf {computer} geöffnet.",
   "cardRequiredActionTerminalOpened": "In deinem Terminal auf {computer} geöffnet. Nichts läuft, bevor du dort Return drückst.",
   "cardRequiredActionTerminalRan": "Er lief in deinem Terminal auf {computer} und endete mit Status {exit}.",
+  "cardRequiredActionTerminalReportFailure": "„Im Terminal ausführen“ zeigt das Ergebnis in diesem Verlauf. Wenn der Befehl fehlschlägt und hier kein Ergebnis für diesen Lauf steht, beschreibe, was passiert ist, und wähle „{action}“.",
   "cardRequiredActionTerminalRun": "Im Terminal ausführen",
   "cardRequiredActionTerminalUnknown": "Das Ergebnis kam nicht von {computer} zurück, also wartet der Schritt weiter.",
   "cardRequiredActionTerminalVersion": "Auf Version {version}, ohne nicht übernommene Änderungen",

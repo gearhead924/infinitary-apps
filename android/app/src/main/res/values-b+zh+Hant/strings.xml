@@ -1205,6 +1205,7 @@
     <string name="cardRequiredActionTerminalOpen">此步驟已在 %1$s 上的終端機中開啟。</string>
     <string name="cardRequiredActionTerminalOpened">已在 %1$s 上的終端機中開啟。在那裡按下 Return 鍵之前，什麼都不會執行。</string>
     <string name="cardRequiredActionTerminalRan">已在 %1$s 上的終端機中執行，結束狀態為 %2$s。</string>
+    <string name="cardRequiredActionTerminalReportFailure">「在終端機中執行」會在這個討論串顯示結果。如果指令失敗，且這裡沒有顯示該次執行的結果，請說明發生了什麼事，再選擇「%1$s」。</string>
     <string name="cardRequiredActionTerminalRun">在終端機中執行</string>
     <string name="cardRequiredActionTerminalUnknown">%1$s 沒有傳回結果，所以此步驟仍在等待。</string>
     <string name="cardRequiredActionTerminalVersion">位於版本 %1$s，沒有未提交的變更</string>

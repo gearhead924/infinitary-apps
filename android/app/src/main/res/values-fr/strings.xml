@@ -1325,6 +1325,7 @@
     <string name="cardRequiredActionTerminalOpen">Cette étape est déjà ouverte dans votre terminal sur %1$s.</string>
     <string name="cardRequiredActionTerminalOpened">Ouvert dans votre terminal sur %1$s. Rien ne s’exécute avant que vous y appuyiez sur Retour.</string>
     <string name="cardRequiredActionTerminalRan">Elle s’est exécutée dans votre terminal sur %1$s et s’est terminée avec le statut %2$s.</string>
+    <string name="cardRequiredActionTerminalReportFailure">« Exécuter dans Terminal » affiche le résultat dans ce fil. Si la commande échoue et que le résultat de cette exécution n’apparaît pas ici, décrivez ce qui s’est passé et choisissez « %1$s ».</string>
     <string name="cardRequiredActionTerminalRun">Exécuter dans Terminal</string>
     <string name="cardRequiredActionTerminalUnknown">Le résultat n’est pas revenu de %1$s, donc l’étape attend toujours.</string>
     <string name="cardRequiredActionTerminalVersion">À la version %1$s, sans rien de non validé</string>

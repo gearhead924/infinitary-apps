@@ -107,6 +107,7 @@ export function requiredActionCard(
   const byHand = requirements.every((entry) => entry.action.completion.kind !== "device-version");
   const terminal = terminalOf(action);
   const site = crewBrowserSite(action);
+  const failed = { id: "failed", label: "It failed", variant: "secondary" } as const;
   const confirm = {
     id: "confirm",
     // One button for every step that carries a command, whichever completes it.
@@ -159,7 +160,9 @@ export function requiredActionCard(
       (provenance?.waitingOn?.(taskId) ?? [])
         .map((title) => `<p>${saidMark(said("cardRequiredActionWaits", { task: title }))}</p>`)
         .join("") +
-      "<p>If this fails, paste the output below and choose It failed.</p>" +
+      (terminal
+        ? saidMark(said("cardRequiredActionTerminalReportFailure", { action: failed.label }), "p")
+        : "<p>If this fails, paste the output below and choose It failed.</p>") +
       (ranCompletes
         ? saidMark(said("cardRequiredActionTerminalCompletes"), "p")
         : byHand
@@ -172,7 +175,7 @@ export function requiredActionCard(
         variant: "secondary",
         effect: { kind: "host", op: "defer-required-action", arg: taskId },
       },
-      { id: "failed", label: "It failed", variant: "secondary" },
+      failed,
       // Like It failed, a choice with no effect: it reaches the first mate in
       // the card's thread, which starts the task that does the step
       // (docs/required-actions.md, "A step on a website"). It is the default,
