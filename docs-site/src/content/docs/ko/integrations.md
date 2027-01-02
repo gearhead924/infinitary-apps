@@ -9,7 +9,7 @@ source:
   "#google-gmail-calendar-drive-docs-and-sheets":
     "aa0abbcc99135b0a"
   "#gmail-thread-tasks":
-    "d53e1002fc5f84b8"
+    "2c49a8a27838a077"
   "#mcp-servers":
     "85b4183bd4e027f3"
   "#several-accounts-of-one-service":
@@ -189,6 +189,7 @@ Infinitary는 메일, 일정, 파일을 지시가 아니라 외부에서 온 정
 
 **설정 → 연동**에서 Google 연결을 열고 Gmail 대화의 작업을 관리할 프로젝트를 선택하세요. **Gmail 대화의 작업 관리**는 기본적으로 허락을 요청합니다. 항상 허용하면 해당 크루가 매번 묻지 않고 작업을 업데이트할 수 있습니다.
 같은 메일함과 프로젝트에서는 대화마다 작업이 하나씩 있습니다. 일등항해사에게 작업의 제목이나 목표를 수정해 달라고 할 수 있습니다. 이 동작은 Infinitary 작업만 변경하며 Gmail은 변경하지 않습니다.
+작업을 닫거나 새 메일을 기다리거나 메시지에 기록된 처리 결과를 바꾸지 않고도 일등항해사에게 Gmail 대화의 담당 지정을 해제해 달라고 할 수 있습니다.
 
 ## MCP 서버 {#mcp-servers}
 

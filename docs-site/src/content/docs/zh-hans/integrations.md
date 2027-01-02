@@ -9,7 +9,7 @@ source:
   "#google-gmail-calendar-drive-docs-and-sheets":
     "aa0abbcc99135b0a"
   "#gmail-thread-tasks":
-    "d53e1002fc5f84b8"
+    "2c49a8a27838a077"
   "#mcp-servers":
     "85b4183bd4e027f3"
   "#several-accounts-of-one-service":
@@ -189,6 +189,7 @@ Infinitary 把你的邮件、日程和文件交给大副和船员时，会标记
 
 在**设置 → 集成**中打开 Google 连接，选择可以管理 Gmail 会话任务的项目。**管理 Gmail 会话任务**默认会征求你的许可。选择始终允许后，这些项目的船员可以更新任务，无需每次询问。
 在同一邮箱和项目中，每个会话只有一个任务。你可以请大副编辑任务的标题或目标。此操作只更改 Infinitary 任务，不会更改 Gmail。
+你也可以请大副解除对 Gmail 会话的认领，无需关闭任务、等待新邮件或更改任何邮件已记录的处理结果。
 
 ## MCP 服务器 {#mcp-servers}
 

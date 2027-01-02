@@ -9,7 +9,7 @@ source:
   "#google-gmail-calendar-drive-docs-and-sheets":
     "aa0abbcc99135b0a"
   "#gmail-thread-tasks":
-    "d53e1002fc5f84b8"
+    "2c49a8a27838a077"
   "#mcp-servers":
     "85b4183bd4e027f3"
   "#several-accounts-of-one-service":
@@ -189,6 +189,7 @@ Ein Crewmitglied kann ohne Rückfrage ins Internet, deshalb könnte ein in die I
 
 Öffne unter **Einstellungen → Integrationen** deine Google-Verbindung und wähle die Projekte aus, die Aufgaben für Gmail-Unterhaltungen pflegen dürfen. Die Aktion **Aufgaben für Gmail-Unterhaltungen pflegen** fragt standardmäßig nach. Wähle „Immer erlaubt“, damit diese Crewmates die Aufgaben ohne Rückfrage aktuell halten können.
 Pro Postfach und Projekt gibt es eine Aufgabe je Unterhaltung. Bitte deinen Ersten Offizier, ihren Titel oder ihr Ziel zu bearbeiten. Die Aktion ändert nur Infinitary-Aufgaben und nichts in Gmail.
+Du kannst deinen Ersten Offizier auch bitten, die Übernahme einer Gmail-Unterhaltung aufzuheben, ohne die Aufgabe zu schließen, auf neue E-Mails zu warten oder ein festgehaltenes Nachrichtenergebnis zu ändern.
 
 ## MCP-Server {#mcp-servers}
 

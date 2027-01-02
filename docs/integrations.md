@@ -681,7 +681,10 @@ Closed records stay findable under the same identity; the action does not reopen
   If anything changed, read again and preserve the owner's edits.
 - Set `change.claim` to `{"owner":"<rule or owner id>"}` to claim or renew.
   An active claim stays with that owner and expires 30 days after the last successful renewal.
-  Set `change.claim` to `null` to release it, including on noise that should release a held claim; omit title and goal to leave them alone.
+  When recording a new message, set `change.claim` to `null` to release it, including on noise that should release a held claim; omit title and goal to leave them alone.
+- On the owner's explicit instruction without new mail, read the thread and call `{"op":"release","thread":"<thread id>","expected":"<current revision>"}` under the same action permission.
+  This only clears the claim on an existing open, unstarted thread task; it leaves task fields and message verdicts alone and returns the current task without a verdict.
+  If the revision no longer matches, read again; do not release a replacement claim unless the owner's instruction covers it.
 - Set `change.close` to `true` with the current revision, without a title, goal or claim edit, to finish an unstarted thread task.
   Its claim ends with it.
   A thread with live task relationships is left for the owner to settle.
@@ -689,7 +692,7 @@ Closed records stay findable under the same identity; the action does not reopen
 Send short crew-authored titles, goals and verdicts, not raw mail.
 The record and verdict live in Infinitary, survive a restart, and stay until their tasks are deleted.
 A stale or refused mutation commits nothing; the crewmate can read again or record a verdict without any thread change.
-A successful write commits the mutation and verdict together; repeating a message returns its first verdict without renewing or rewriting the thread.
+A successful `record` commits the mutation and verdict together; repeating a message returns its first verdict without renewing or rewriting the thread.
 The writer does not send cards: the run's rules still decide which action needs a card and which messages are noise.
 
 ## Google's notice

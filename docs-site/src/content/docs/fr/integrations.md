@@ -9,7 +9,7 @@ source:
   "#google-gmail-calendar-drive-docs-and-sheets":
     "aa0abbcc99135b0a"
   "#gmail-thread-tasks":
-    "d53e1002fc5f84b8"
+    "2c49a8a27838a077"
   "#mcp-servers":
     "85b4183bd4e027f3"
   "#several-accounts-of-one-service":
@@ -189,6 +189,7 @@ Un équipier peut accéder à internet sans vous demander, donc un équipier ind
 
 Dans **Réglages → Intégrations**, ouvrez votre connexion Google et sélectionnez les projets qui peuvent gérer les tâches des fils Gmail. L’action **Gérer les tâches des fils Gmail** vous demande par défaut. Autorisez-la toujours pour que ces équipiers actualisent les tâches sans vous le demander à chaque fois.
 Chaque conversation a une tâche par boîte de réception et par projet. Vous pouvez demander à votre second de modifier son titre ou son objectif. L’action ne change que les tâches Infinitary, rien dans Gmail.
+Vous pouvez aussi demander à votre second de lever la réservation d’un fil Gmail sans fermer la tâche, attendre un nouveau courriel ni modifier le résultat consigné pour un message.
 
 ## Serveurs MCP {#mcp-servers}
 

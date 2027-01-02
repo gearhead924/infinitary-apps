@@ -137,7 +137,7 @@ const THREAD_TASK: IntegrationActionSpec = {
   input: gmailThreadTaskInput,
   // i18n-exempt: action instructions are served to a crewmate’s model.
   description:
-    "Read or maintain one native Infinitary task per Gmail conversation in your project; never changes Gmail. Use op read with the Gmail thread id. Use op record with that thread id, a Gmail message id and its verdict. Without change it only records the verdict on your own task. To create, pass change.expected null and change.task.title; to edit, release with claim null, renew with claim.owner, or close with close true, pass the current task revision in change.expected. Do not issue a new verdict on retry: the app returns the first message result. Report that verdict for every message.",
+    "Read or maintain one native Infinitary task per Gmail conversation in your project; never changes Gmail. Use op read with the Gmail thread id. Use op release with thread and expected (the current task revision) only when the owner explicitly asks to release a claim without new mail. It leaves the task open and records no message verdict. Use op record with the thread id, a Gmail message id and its verdict. Without change it only records the verdict on your own task. To create, pass change.expected null and change.task.title; to edit, release while recording a message with claim null, renew with claim.owner, or close with close true, pass the current task revision in change.expected. Do not issue a new verdict on retry: the app returns the first message result. Report that verdict for every message.",
 };
 
 /** A sign-in Google issued as another account than the row's, held for the person's answer (`GoogleAccount.signIn`). */

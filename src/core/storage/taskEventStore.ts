@@ -707,13 +707,18 @@ export class TaskEventStore {
     kinds: readonly TaskEventKind[],
     ref: string,
   ): Record<string, unknown> | undefined {
+    return this.latestEventForRef(kinds, ref)?.data ?? undefined;
+  }
+
+  /** The newest event of one of `kinds` carrying `ref`, on any task. */
+  latestEventForRef(kinds: readonly TaskEventKind[], ref: string): TaskEvent | undefined {
     const row = prepared(
       this.db,
       // i18n-exempt: SQL, never shown to a person
       `SELECT * FROM task_events WHERE kind IN (${kinds.map(() => "?").join(", ")})
        AND ref = ? ORDER BY id DESC LIMIT 1`,
     ).get(...kinds, ref) as Row | undefined;
-    return row ? (fromRow(row).data ?? undefined) : undefined;
+    return row ? fromRow(row) : undefined;
   }
 
   /** Every task with an event of `kind` carrying `ref` (a message id → the tasks it attached to). */
