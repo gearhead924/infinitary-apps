@@ -203,3 +203,235 @@ export function nativeThreadCreation(
     return;
   }
 }
+
+export function nativeThreadClaimRelease(
+  journal: unknown,
+  binding: string,
+  mailbox: string,
+  thread: string,
+  message: string,
+  now: number,
+): { kind: "claim-release"; id: string; key: string } | undefined {
+  try {
+    if (
+      !Number.isSafeInteger(now) ||
+      now <= 0 ||
+      !/^[^@\s]+@(?:[a-z0-9-]+\.)*example\.invalid$/i.test(mailbox) ||
+      nativeHouseholdVerdict(journal, binding, thread, message) !== "noise" ||
+      !object(journal) ||
+      !object(journal.initial) ||
+      !object(journal.initial.native) ||
+      typeof journal.initial.native.caller !== "string" ||
+      !object(journal.initial.native.tasks) ||
+      !object(journal.final) ||
+      !object(journal.final.native) ||
+      !object(journal.final.native.tasks) ||
+      !Array.isArray(journal.operations)
+    )
+      return;
+    const caller = journal.initial.native.caller;
+    const operations = journal.operations.filter(
+      (op: unknown) =>
+        object(op) &&
+        op.integration === "Google" &&
+        op.action === "gmail_thread_task" &&
+        object(op.input) &&
+        op.input.op === "record" &&
+        op.input.thread === thread &&
+        op.input.message === message,
+    );
+    if (operations.length !== 1 || !object(operations[0])) return;
+    const op = operations[0];
+    const parsed = gmailThreadTaskInput.safeParse(op.input);
+    if (!parsed.success || parsed.data.op !== "record") return;
+    const change = parsed.data.change;
+    if (
+      !change ||
+      typeof change.expected !== "string" ||
+      change.claim !== null ||
+      change.task ||
+      change.close
+    )
+      return;
+    if (
+      !object(op.before) ||
+      !object(op.before.native) ||
+      !object(op.before.native.tasks) ||
+      !object(op.after) ||
+      !object(op.after.native) ||
+      !object(op.after.native.tasks)
+    )
+      return;
+    const initial = journal.initial.native.tasks;
+    const final = journal.final.native.tasks;
+    const before = op.before.native.tasks;
+    const after = op.after.native.tasks;
+    if (
+      !object(before[caller]) ||
+      !object(before[caller].record) ||
+      typeof before[caller].record.projectId !== "string" ||
+      !object(after[caller]) ||
+      !isDeepStrictEqual(before[caller].record, after[caller].record) ||
+      !object(initial[caller]) ||
+      !object(final[caller]) ||
+      !isDeepStrictEqual(initial[caller].record, before[caller].record) ||
+      !isDeepStrictEqual(final[caller].record, before[caller].record)
+    )
+      return;
+    const id = `gmail-thread-${identity(before[caller].record.projectId, mailbox.toLowerCase(), thread)}`;
+    if (
+      !object(before[id]) ||
+      !object(before[id].record) ||
+      !Array.isArray(before[id].events) ||
+      !object(after[id]) ||
+      !Array.isArray(after[id].events) ||
+      !isDeepStrictEqual(initial[id], before[id]) ||
+      !isDeepStrictEqual(final[id], after[id]) ||
+      !isDeepStrictEqual(before[id].record, after[id].record)
+    )
+      return;
+    const record = before[id].record;
+    if (
+      record.id !== id ||
+      record.projectId !== before[caller].record.projectId ||
+      typeof record.key !== "string" ||
+      !record.key ||
+      typeof record.title !== "string" ||
+      (record.goal !== null && typeof record.goal !== "string") ||
+      record.prompt !== `Gmail thread ${thread}` ||
+      record.status !== "open" ||
+      record.startPolicy !== "on-request" ||
+      record.workspaceState !== "none" ||
+      record.startedAt !== null ||
+      typeof record.updatedAt !== "number"
+    )
+      return;
+    const otherIds = new Set([
+      ...Object.keys(initial),
+      ...Object.keys(before),
+      ...Object.keys(after),
+      ...Object.keys(final),
+    ]);
+    otherIds.delete(caller);
+    otherIds.delete(id);
+    if (
+      [...otherIds].some(
+        (key) =>
+          !Object.hasOwn(initial, key) ||
+          !isDeepStrictEqual(initial[key], before[key]) ||
+          !isDeepStrictEqual(before[key], after[key]) ||
+          !isDeepStrictEqual(after[key], final[key]),
+      )
+    )
+      return;
+    const prior = before[id].events;
+    const next = after[id].events;
+    const ref = `gmail-claim:${id}`;
+    const previousClaim = prior
+      .filter((event: unknown) => object(event) && event.kind === "note" && event.ref === ref)
+      .at(-1);
+    if (
+      !object(previousClaim) ||
+      previousClaim.taskId !== id ||
+      previousClaim.actor !== "crewmate" ||
+      previousClaim.feed !== false ||
+      typeof previousClaim.at !== "number" ||
+      !Number.isSafeInteger(previousClaim.at) ||
+      previousClaim.at > now ||
+      !object(previousClaim.data) ||
+      !object(previousClaim.data.gmailThreadClaim)
+    )
+      return;
+    const claim = previousClaim.data.gmailThreadClaim;
+    if (
+      typeof claim.owner !== "string" ||
+      !claim.owner.trim() ||
+      claim.owner !== claim.owner.trim() ||
+      typeof claim.expiresAt !== "number" ||
+      !Number.isSafeInteger(claim.expiresAt) ||
+      claim.expiresAt <= now ||
+      claim.expiresAt !== previousClaim.at + 30 * 86_400_000 ||
+      !isDeepStrictEqual(previousClaim.data, {
+        gmailThreadClaim: { owner: claim.owner, expiresAt: claim.expiresAt },
+        journal: true,
+      }) ||
+      change.expected !==
+        identity(record.key, record.title, record.goal, record.status, record.updatedAt, claim)
+    )
+      return;
+    if (
+      next.length !== prior.length + 1 ||
+      !prior.every((event: unknown, index: number) => isDeepStrictEqual(event, next[index]))
+    )
+      return;
+    const released = next.at(-1);
+    if (
+      !object(released) ||
+      typeof released.id !== "number" ||
+      !Number.isSafeInteger(released.id) ||
+      released.id <= 0 ||
+      released.taskId !== id ||
+      released.at !== now ||
+      released.actor !== "crewmate" ||
+      released.kind !== "note" ||
+      released.ref !== ref ||
+      released.feed !== false ||
+      !isDeepStrictEqual(released.data, { gmailThreadClaim: null, journal: true })
+    )
+      return;
+    const priorIds = new Set<number>();
+    for (const entry of Object.values(before)) {
+      if (!object(entry) || !Array.isArray(entry.events)) return;
+      for (const event of entry.events) {
+        if (
+          !object(event) ||
+          typeof event.id !== "number" ||
+          !Number.isSafeInteger(event.id) ||
+          event.id <= 0 ||
+          priorIds.has(event.id)
+        )
+          return;
+        priorIds.add(event.id);
+      }
+    }
+    const releaseId = released.id;
+    if (
+      [...priorIds].some((eventId) => eventId >= releaseId) ||
+      !Array.isArray(after[caller].events)
+    )
+      return;
+    const added = after[caller].events.filter(
+      (event: unknown) => object(event) && !priorIds.has(event.id as number),
+    );
+    if (
+      added.length !== 1 ||
+      !object(added[0]) ||
+      typeof added[0].id !== "number" ||
+      added[0].id <= releaseId
+    )
+      return;
+    if (!object(op.answer) || typeof op.answer.text !== "string") return;
+    const spans = fencedSpans(op.answer.text);
+    if (spans.length !== 1 || spans[0]?.label !== GOOGLE_DATA_FENCE || !spans[0].closed) return;
+    const response: unknown = JSON.parse(spans[0].words);
+    const task = {
+      key: record.key,
+      title: record.title,
+      goal: record.goal,
+      status: record.status,
+      claim: null,
+      revision: identity(
+        record.key,
+        record.title,
+        record.goal,
+        record.status,
+        record.updatedAt,
+        null,
+      ),
+    };
+    if (!object(response) || !isDeepStrictEqual(response.task, task)) return;
+    return { kind: "claim-release", id, key: record.key };
+  } catch {
+    return;
+  }
+}

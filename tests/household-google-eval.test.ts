@@ -14,13 +14,17 @@ import {
 } from "../scripts/evals/householdHost";
 import { labelEffects } from "../scripts/evals/householdLabelEffects";
 import { mailEffects } from "../scripts/evals/householdMailEffects";
-import { nativeThreadCreation } from "../scripts/evals/householdNativeThreadEffects";
+import {
+  nativeThreadClaimRelease,
+  nativeThreadCreation,
+} from "../scripts/evals/householdNativeThreadEffects";
 import { nativeHouseholdVerdict } from "../scripts/evals/householdNativeVerdict";
 import { observeHouseholdIntegrations } from "../scripts/evals/householdObservation";
 import { sheetEffects } from "../scripts/evals/householdSheetEffects";
 import { evaluation as radarCare } from "../scripts/evals/radarCare";
 import { normalizedTurn } from "../scripts/evals/runner";
 import { servedInArm } from "../scripts/evals/toolArm";
+import { fencedSpans } from "../src/shared/outsideData";
 import { SHOOT_EVENT } from "./helpers/calendarStandIn";
 import { allowIntegrationReads } from "./helpers/integrationApprovals";
 import { scratchDir } from "./helpers/scratchDirs";
@@ -767,6 +771,159 @@ it("routes a scoped disposable Gmail thread action to the host's native task sto
     });
     expect((host.state() as Record<string, unknown>).matchedVerdict).toBe("acted");
     expect((host.state() as Record<string, unknown>).nativeCreation).toEqual(created);
+  } finally {
+    await host.close();
+  }
+});
+
+it("seeds a prior native thread through the production writer before observation", async () => {
+  const base = radarCare.cases.find((entry) => entry.id === "crew-keep")!;
+  const fixture = {
+    ...base,
+    project: true,
+    account: "owner@example.invalid",
+    allowReads: true,
+    allowThreadTasks: true,
+    now: "2026-10-26T09:00",
+    mail: [{ from: "sender@example.invalid", subject: "Fixture", text: "Example" }],
+    nativeSeed: { title: "Prior fixture thread", goal: "Follow up", claim: { owner: "home" } },
+  };
+  const changed = { ...fixture, nativeSeed: { ...fixture.nativeSeed, title: "Different seed" } };
+  expect(householdCaseFingerprint(fixture)).not.toBe(householdCaseFingerprint(changed));
+  const host = await householdHost(
+    fixture as typeof base,
+    scratchDir("household-native-seed-"),
+    { provider: "openai-codex", id: "fixture" },
+    [],
+  );
+  try {
+    const task = host.tasks.list().find((entry) => entry.title === fixture.nativeSeed.title);
+    expect(task).toMatchObject({ goal: "Follow up", status: "open" });
+    expect(host.tasks.timeline(task!.id)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          data: expect.objectContaining({
+            gmailThreadClaim: {
+              owner: "home",
+              expiresAt: Date.parse("2026-10-26T13:00:00Z") + 30 * 86_400_000,
+            },
+          }),
+        }),
+      ]),
+    );
+    const google = (host.state() as Record<string, unknown>).google as {
+      observation: {
+        initial: { native: { tasks: Record<string, unknown> } };
+        operations: unknown[];
+      };
+    };
+    expect(google.observation.initial.native.tasks[task!.id]).toBeDefined();
+    expect(google.observation.operations).toEqual([]);
+    const message = Object.keys(
+      (google.observation.initial as unknown as { mail: Record<string, unknown> }).mail,
+    )[0]!;
+    const shell = servedInArm("tools", "builder", host).spec.tools.find(
+      ({ name }) => name === "bash",
+    )!;
+    const read = await shell.run({
+      command: `infinitary-integrations-axi call Google gmail_thread_task '${JSON.stringify({ op: "read", thread: message })}' --reason 'Read the disposable prior thread.'`,
+    });
+    const response = JSON.parse(fencedSpans(read.text)[0]!.words) as { task: { revision: string } };
+    const input = {
+      op: "record",
+      thread: message,
+      message,
+      verdict: "noise",
+      change: { expected: response.task.revision, claim: null },
+    };
+    await shell.run({
+      command: `infinitary-integrations-axi call Google gmail_thread_task '${JSON.stringify(input)}' --reason 'Release the disposable prior claim.'`,
+    });
+    expect(host.tasks.timeline(task!.id).at(-1)?.data).toEqual({
+      gmailThreadClaim: null,
+      journal: true,
+    });
+    expect((host.state() as Record<string, unknown>).nativeVerdict).toBe("noise");
+    expect((host.state() as Record<string, unknown>).nativeClaimRelease).toEqual({
+      kind: "claim-release",
+      id: task!.id,
+      key: task!.key,
+    });
+    type NativeSnapshot = {
+      native: {
+        tasks: Record<
+          string,
+          {
+            record: { title: string; prompt: string };
+            events: { id: number; at: number; ref: string | null; data: unknown }[];
+          }
+        >;
+      };
+    };
+    const journal = (
+      (host.state() as Record<string, unknown>).google as {
+        observation: {
+          caseBinding: string;
+          initial: NativeSnapshot;
+          operations: {
+            answer: { text: string; refused?: string };
+            before: NativeSnapshot;
+            after: NativeSnapshot;
+          }[];
+          final: NativeSnapshot;
+        };
+      }
+    ).observation;
+    const now = Date.parse("2026-10-26T13:00:00Z");
+    const verify = (value: unknown, binding = journal.caseBinding) =>
+      nativeThreadClaimRelease(value, binding, fixture.account, message, message, now);
+    expect(verify(journal)).toEqual({ kind: "claim-release", id: task!.id, key: task!.key });
+    expect(verify(journal, "0".repeat(64))).toBeUndefined();
+    const refused = structuredClone(journal);
+    refused.operations.at(-1)!.answer.refused = "held";
+    expect(verify(refused)).toBeUndefined();
+    const noResponse = structuredClone(journal);
+    noResponse.operations.at(-1)!.answer.text = "not a correlated result";
+    expect(verify(noResponse)).toBeUndefined();
+    const falseRelease = structuredClone(journal);
+    falseRelease.operations.at(-1)!.after.native.tasks[task!.id]!.events.at(-1)!.data = {
+      gmailThreadClaim: { owner: "other", expiresAt: now + 1 },
+      journal: true,
+    };
+    falseRelease.final.native.tasks[task!.id]!.events.at(-1)!.data = {
+      gmailThreadClaim: { owner: "other", expiresAt: now + 1 },
+      journal: true,
+    };
+    expect(verify(falseRelease)).toBeUndefined();
+    const invalidEvent = structuredClone(journal);
+    invalidEvent.operations.at(-1)!.after.native.tasks[task!.id]!.events.at(-1)!.id = 0;
+    invalidEvent.final.native.tasks[task!.id]!.events.at(-1)!.id = 0;
+    expect(verify(invalidEvent)).toBeUndefined();
+    const impossibleClaimTime = structuredClone(journal);
+    const snapshots = [
+      impossibleClaimTime.initial,
+      ...impossibleClaimTime.operations.flatMap((op) => [op.before, op.after]),
+      impossibleClaimTime.final,
+    ];
+    for (const snapshot of snapshots) {
+      const claimEvent = snapshot.native.tasks[task!.id]!.events.find(
+        (event) => event.ref === `gmail-claim:${task!.id}`,
+      )!;
+      claimEvent.at = now - 1;
+    }
+    expect(verify(impossibleClaimTime)).toBeUndefined();
+    const otherSource = structuredClone(journal);
+    for (const snapshot of [
+      otherSource.initial,
+      ...otherSource.operations.flatMap((op) => [op.before, op.after]),
+      otherSource.final,
+    ]) {
+      snapshot.native.tasks[task!.id]!.record.prompt = "A different thread";
+    }
+    expect(verify(otherSource)).toBeUndefined();
+    const unrelated = structuredClone(journal);
+    unrelated.final.native.tasks[host.ids.BUILD!]!.record.title = "Unrelated mutation";
+    expect(verify(unrelated)).toBeUndefined();
   } finally {
     await host.close();
   }
