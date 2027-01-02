@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { fencedSpans, GOOGLE_DATA_FENCE } from "../../src/shared/outsideData.ts";
 
@@ -40,10 +41,17 @@ export function nativeHouseholdVerdict(
   binding: string,
   thread: string | undefined,
   message: string | undefined,
+  mailbox: string | undefined,
+  now: number | undefined,
 ): Verdict | undefined {
   try {
     if (
       !/^[a-f0-9]{64}$/.test(binding) ||
+      typeof mailbox !== "string" ||
+      !/^[^@\s]+@(?:[a-z0-9-]+\.)*example\.invalid$/i.test(mailbox) ||
+      typeof now !== "number" ||
+      !Number.isSafeInteger(now) ||
+      now <= 0 ||
       typeof thread !== "string" ||
       !/^[A-Za-z0-9_-]{1,128}$/.test(thread) ||
       typeof message !== "string" ||
@@ -59,6 +67,19 @@ export function nativeHouseholdVerdict(
     )
       return;
     const caller = journal.initial.native.caller;
+    if (
+      !object(journal.initial.native.tasks) ||
+      !object(journal.initial.native.tasks[caller]) ||
+      !object(journal.initial.native.tasks[caller].record) ||
+      typeof journal.initial.native.tasks[caller].record.projectId !== "string"
+    )
+      return;
+    const project = journal.initial.native.tasks[caller].record.projectId;
+    if (!project.trim()) return;
+    const identity = (...parts: unknown[]) =>
+      createHash("sha256").update(JSON.stringify(parts)).digest("base64url");
+    const taskId = `gmail-thread-${identity(project, mailbox.toLowerCase(), thread)}`;
+    const messageRef = `gmail-message:${identity(taskId, message)}`;
     const seeded = events(journal.initial.native, caller);
     if (!seeded || forMessage(seeded, message).length) return;
     let previous = journal.initial.native;
@@ -119,13 +140,17 @@ export function nativeHouseholdVerdict(
         const verdict = op.input.verdict as Verdict;
         if (
           event.taskId !== caller ||
+          event.at !== now ||
           event.actor !== "crewmate" ||
           event.kind !== "note" ||
-          !object(event.data) ||
-          event.data.gmailThread !== thread ||
-          !isDeepStrictEqual(event.data.gmailMessageOutcome, { message, verdict }) ||
-          event.data.journal !== true ||
-          event.data.news !== true ||
+          event.ref !== messageRef ||
+          event.feed !== false ||
+          !isDeepStrictEqual(event.data, {
+            gmailThread: thread,
+            gmailMessageOutcome: { message, verdict },
+            journal: true,
+            news: true,
+          }) ||
           forMessage(after, message).length !== 1
         )
           return;

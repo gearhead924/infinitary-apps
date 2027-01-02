@@ -16,6 +16,7 @@ import { labelEffects } from "../scripts/evals/householdLabelEffects";
 import { mailEffects } from "../scripts/evals/householdMailEffects";
 import {
   nativeThreadClaimRelease,
+  nativeThreadClose,
   nativeThreadCreation,
   nativeThreadUpdate,
 } from "../scripts/evals/householdNativeThreadEffects";
@@ -731,7 +732,16 @@ it("routes a scoped disposable Gmail thread action to the host's native task sto
       }
     ).observation;
     const caseBinding = (host.state() as Record<string, unknown>).caseBinding as string;
-    expect(nativeHouseholdVerdict(journal, caseBinding, message, message)).toBe("acted");
+    expect(
+      nativeHouseholdVerdict(
+        journal,
+        caseBinding,
+        message,
+        message,
+        fixture.account,
+        Date.parse("2026-10-26T13:00:00Z"),
+      ),
+    ).toBe("acted");
     const created = {
       kind: "created",
       id: task!.id,
@@ -1149,6 +1159,135 @@ it.each([undefined, { owner: "home" }])(
         data.journal = true;
       }
       expect(verify(impossibleSpec)).toBeUndefined();
+      const unrelated = structuredClone(journal);
+      unrelated.final.native.tasks[host.ids.BUILD!]!.record.title = "Unrelated mutation";
+      expect(verify(unrelated)).toBeUndefined();
+    } finally {
+      await host.close();
+    }
+  },
+);
+
+it.each([undefined, { owner: "home" }])(
+  "observes closing the seeded native thread with claim %s",
+  async (claim) => {
+    const base = radarCare.cases.find((entry) => entry.id === "crew-keep")!;
+    const fixture = {
+      ...base,
+      project: true,
+      account: "owner@example.invalid",
+      allowReads: true,
+      allowThreadTasks: true,
+      now: "2026-10-26T09:00",
+      mail: [{ from: "sender@example.invalid", subject: "Fixture", text: "Example" }],
+      nativeSeed: {
+        title: "Prior fixture thread",
+        at: "2026-10-01T09:00",
+        ...(claim ? { claim } : {}),
+      },
+    };
+    const host = await householdHost(
+      fixture as typeof base,
+      scratchDir("household-native-close-"),
+      { provider: "openai-codex", id: "fixture" },
+      [],
+    );
+    try {
+      const google = (host.state() as Record<string, unknown>).google as {
+        observation: { initial: { mail: Record<string, unknown> } };
+      };
+      const message = Object.keys(google.observation.initial.mail)[0]!;
+      const task = host.tasks.list().find((entry) => entry.title === fixture.nativeSeed.title)!;
+      const shell = servedInArm("tools", "builder", host).spec.tools.find(
+        ({ name }) => name === "bash",
+      )!;
+      const read = await shell.run({
+        command: `infinitary-integrations-axi call Google gmail_thread_task '${JSON.stringify({ op: "read", thread: message })}' --reason 'Read the disposable prior thread.'`,
+      });
+      const result = JSON.parse(fencedSpans(read.text)[0]!.words) as { task: { revision: string } };
+      const input = {
+        op: "record",
+        thread: message,
+        message,
+        verdict: "acted",
+        change: { expected: result.task.revision, close: true },
+      };
+      await shell.run({
+        command: `infinitary-integrations-axi call Google gmail_thread_task '${JSON.stringify(input)}' --reason 'Close the disposable thread.'`,
+      });
+      expect(host.tasks.get(task.id)).toMatchObject({ status: "done", closedReason: "finished" });
+      expect((host.state() as Record<string, unknown>).nativeVerdict).toBe("acted");
+      expect((host.state() as Record<string, unknown>).nativeClose).toEqual({
+        kind: "closed",
+        id: task.id,
+        key: task.key,
+      });
+      type Snapshot = {
+        native: {
+          tasks: Record<
+            string,
+            {
+              record: { status: string; closedAt: number; title: string };
+              events: { data: unknown }[];
+            }
+          >;
+        };
+      };
+      const journal = (
+        (host.state() as Record<string, unknown>).google as {
+          observation: {
+            caseBinding: string;
+            operations: {
+              answer: { text: string; refused?: string };
+              input: { change: { expected: string } };
+              after: Snapshot;
+            }[];
+            final: Snapshot;
+          };
+        }
+      ).observation;
+      const verify = (value: unknown, binding = journal.caseBinding) =>
+        nativeThreadClose(
+          value,
+          binding,
+          fixture.account,
+          message,
+          message,
+          Date.parse("2026-10-26T13:00:00Z"),
+        );
+      expect(verify(journal)).toEqual({ kind: "closed", id: task.id, key: task.key });
+      expect(verify(journal, "0".repeat(64))).toBeUndefined();
+      const refused = structuredClone(journal);
+      refused.operations.at(-1)!.answer.refused = "held";
+      expect(verify(refused)).toBeUndefined();
+      const wrongResponse = structuredClone(journal);
+      wrongResponse.operations.at(-1)!.answer.text = "not a correlated result";
+      expect(verify(wrongResponse)).toBeUndefined();
+      const stale = structuredClone(journal);
+      stale.operations.at(-1)!.input.change.expected = "stale";
+      expect(verify(stale)).toBeUndefined();
+      const wrongTime = structuredClone(journal);
+      wrongTime.operations.at(-1)!.after.native.tasks[task.id]!.record.closedAt = 1;
+      wrongTime.final.native.tasks[task.id]!.record.closedAt = 1;
+      expect(verify(wrongTime)).toBeUndefined();
+      const wrongEvent = structuredClone(journal);
+      wrongEvent.operations.at(-1)!.after.native.tasks[task.id]!.events.at(-1)!.data = {
+        status: "dropped",
+        reason: "cancelled",
+      };
+      wrongEvent.final.native.tasks[task.id]!.events.at(-1)!.data = {
+        status: "dropped",
+        reason: "cancelled",
+      };
+      expect(verify(wrongEvent)).toBeUndefined();
+      const wrongOutcomeRef = structuredClone(journal);
+      for (const snapshot of [wrongOutcomeRef.operations.at(-1)!.after, wrongOutcomeRef.final]) {
+        const event = snapshot.native.tasks[host.ids.BUILD!]!.events.at(-1)! as unknown as {
+          ref?: string;
+        };
+        event.ref = "gmail-message:unrelated";
+      }
+      expect(verify(wrongOutcomeRef)).toBeUndefined();
       const unrelated = structuredClone(journal);
       unrelated.final.native.tasks[host.ids.BUILD!]!.record.title = "Unrelated mutation";
       expect(verify(unrelated)).toBeUndefined();

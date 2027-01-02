@@ -2,6 +2,8 @@ import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { gmailThreadTaskInput } from "../../src/core/tasks/gmailThreadTasks.ts";
 import { fencedSpans, GOOGLE_DATA_FENCE } from "../../src/shared/outsideData.ts";
+import { effectiveTaskPolicies } from "../../src/shared/taskPolicies.ts";
+import { deliveryForRecord } from "../../src/shared/repos.ts";
 import { nativeHouseholdVerdict } from "./householdNativeVerdict.ts";
 
 type Row = Record<string, unknown>;
@@ -24,7 +26,7 @@ export function nativeThreadCreation(
       !Number.isSafeInteger(now) ||
       now <= 0 ||
       !/^[^@\s]+@(?:[a-z0-9-]+\.)*example\.invalid$/i.test(mailbox) ||
-      !nativeHouseholdVerdict(journal, binding, thread, message) ||
+      !nativeHouseholdVerdict(journal, binding, thread, message, mailbox, now) ||
       !object(journal) ||
       !object(journal.initial) ||
       !object(journal.initial.native) ||
@@ -217,7 +219,7 @@ export function nativeThreadClaimRelease(
       !Number.isSafeInteger(now) ||
       now <= 0 ||
       !/^[^@\s]+@(?:[a-z0-9-]+\.)*example\.invalid$/i.test(mailbox) ||
-      nativeHouseholdVerdict(journal, binding, thread, message) !== "noise" ||
+      nativeHouseholdVerdict(journal, binding, thread, message, mailbox, now) !== "noise" ||
       !object(journal) ||
       !object(journal.initial) ||
       !object(journal.initial.native) ||
@@ -444,12 +446,37 @@ export function nativeThreadUpdate(
   message: string,
   now: number,
 ): { kind: "updated"; id: string; key: string } | undefined {
+  const result = nativeThreadTransition("updated", journal, binding, mailbox, thread, message, now);
+  return result?.kind === "updated" ? { ...result, kind: "updated" } : undefined;
+}
+
+export function nativeThreadClose(
+  journal: unknown,
+  binding: string,
+  mailbox: string,
+  thread: string,
+  message: string,
+  now: number,
+): { kind: "closed"; id: string; key: string } | undefined {
+  const result = nativeThreadTransition("closed", journal, binding, mailbox, thread, message, now);
+  return result?.kind === "closed" ? { ...result, kind: "closed" } : undefined;
+}
+
+function nativeThreadTransition(
+  kind: "updated" | "closed",
+  journal: unknown,
+  binding: string,
+  mailbox: string,
+  thread: string,
+  message: string,
+  now: number,
+): { kind: "updated" | "closed"; id: string; key: string } | undefined {
   try {
     if (
       !Number.isSafeInteger(now) ||
       now <= 0 ||
       !/^[^@\s]+@(?:[a-z0-9-]+\.)*example\.invalid$/i.test(mailbox) ||
-      nativeHouseholdVerdict(journal, binding, thread, message) !== "acted" ||
+      nativeHouseholdVerdict(journal, binding, thread, message, mailbox, now) !== "acted" ||
       !object(journal) ||
       !object(journal.initial) ||
       !object(journal.initial.native) ||
@@ -480,9 +507,8 @@ export function nativeThreadUpdate(
     if (
       !change ||
       typeof change.expected !== "string" ||
-      !change.task ||
       change.claim !== undefined ||
-      change.close
+      (kind === "updated" ? !change.task || change.close : !!change.task || change.close !== true)
     )
       return;
     if (
@@ -539,16 +565,37 @@ export function nativeThreadUpdate(
       typeof record.updatedAt !== "number"
     )
       return;
-    const title = change.task.title ?? record.title;
-    const goal = change.task.goal === undefined ? record.goal : change.task.goal;
-    if (title === record.title && goal === record.goal) return;
-    const expectedRecord = {
-      ...record,
-      title,
-      goal,
-      updatedAt: now,
-      ...(title !== record.title ? { shortTitle: null } : {}),
-    };
+    const title = kind === "updated" ? (change.task?.title ?? record.title) : record.title;
+    const goal =
+      kind === "updated" && change.task?.goal !== undefined ? change.task.goal : record.goal;
+    if (kind === "updated" && title === record.title && goal === record.goal) return;
+    let expectedRecord: Row;
+    if (kind === "updated") {
+      expectedRecord = {
+        ...record,
+        title,
+        goal,
+        updatedAt: now,
+        ...(title !== record.title ? { shortTitle: null } : {}),
+      };
+    } else {
+      if (record.repoId !== null || record.delivery !== null) return;
+      const policyRecord = record as unknown as Parameters<typeof effectiveTaskPolicies>[0];
+      const closedPolicies = effectiveTaskPolicies(policyRecord);
+      if (!closedPolicies) return;
+      const mode = deliveryForRecord(policyRecord);
+      expectedRecord = {
+        ...record,
+        status: "done",
+        activity: null,
+        closedReason: "finished",
+        closedAt: now,
+        gate: null,
+        delivery: { closedPolicies, mode },
+        pendingSettle: null,
+        updatedAt: now,
+      };
+    }
     if (!isDeepStrictEqual(expectedRecord, after[id].record)) return;
     const otherIds = new Set([
       ...Object.keys(initial),
@@ -624,25 +671,37 @@ export function nativeThreadUpdate(
       edited.taskId !== id ||
       edited.at !== now ||
       edited.actor !== "crewmate" ||
-      edited.kind !== "note" ||
       edited.ref !== null ||
-      edited.feed !== false ||
-      !object(edited.data) ||
-      !isDeepStrictEqual(edited.data.changes, change.task) ||
-      edited.data.news !== true
+      !object(edited.data)
     )
       return;
-    const allowed = new Set(["changes", "news", "specificationRevision", "journal"]);
-    if (
-      Object.keys(edited.data).some((key) => !allowed.has(key)) ||
-      ("specificationRevision" in edited.data &&
-        (typeof edited.data.specificationRevision !== "number" ||
-          !Number.isSafeInteger(edited.data.specificationRevision) ||
-          edited.data.specificationRevision < 0 ||
-          edited.data.journal !== true)) ||
-      ("journal" in edited.data && !("specificationRevision" in edited.data))
-    )
-      return;
+    if (kind === "closed") {
+      if (
+        edited.kind !== "status" ||
+        edited.feed !== true ||
+        !isDeepStrictEqual(edited.data, { status: "done", reason: "finished" })
+      )
+        return;
+    } else {
+      if (
+        edited.kind !== "note" ||
+        edited.feed !== false ||
+        !isDeepStrictEqual(edited.data.changes, change.task) ||
+        edited.data.news !== true
+      )
+        return;
+      const allowed = new Set(["changes", "news", "specificationRevision", "journal"]);
+      if (
+        Object.keys(edited.data).some((key) => !allowed.has(key)) ||
+        ("specificationRevision" in edited.data &&
+          (typeof edited.data.specificationRevision !== "number" ||
+            !Number.isSafeInteger(edited.data.specificationRevision) ||
+            edited.data.specificationRevision < 0 ||
+            edited.data.journal !== true)) ||
+        ("journal" in edited.data && !("specificationRevision" in edited.data))
+      )
+        return;
+    }
     const priorIds = new Set<number>();
     for (const entry of Object.values(before)) {
       if (!object(entry) || !Array.isArray(entry.events)) return;
@@ -679,12 +738,19 @@ export function nativeThreadUpdate(
       key: record.key,
       title,
       goal,
-      status: "open",
-      claim: active,
-      revision: identity(record.key, title, goal, "open", now, active),
+      status: kind === "closed" ? "done" : "open",
+      claim: kind === "closed" ? null : active,
+      revision: identity(
+        record.key,
+        title,
+        goal,
+        kind === "closed" ? "done" : "open",
+        now,
+        kind === "closed" ? null : active,
+      ),
     };
     if (!object(response) || !isDeepStrictEqual(response.task, task)) return;
-    return { kind: "updated", id, key: record.key };
+    return { kind, id, key: record.key };
   } catch {
     return;
   }

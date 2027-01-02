@@ -59,8 +59,11 @@ function created() {
   const outcome = {
     id: 3,
     taskId: "run",
+    at: now,
     actor: "crewmate",
     kind: "note",
+    ref: `gmail-message:${hash(id, "message")}`,
+    feed: false,
     data: {
       gmailThread: "thread",
       gmailMessageOutcome: { message: "message", verdict: "acted" },
