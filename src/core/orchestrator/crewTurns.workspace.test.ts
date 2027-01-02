@@ -28,8 +28,10 @@ import {
 import { type HomeCopiesWorkspace, homeCopies, recordedCopy } from "../computers/homeCopies";
 import { KnowledgeService } from "../knowledge/knowledgeService";
 import { sha256 } from "../knowledge/sources";
+import { commitWorkspace } from "../personal/liveWorkspace";
 import { KnowledgeStore } from "../storage/knowledgeStore";
 import type { TaskRecord } from "../storage/taskRecords";
+import { readBranchHead } from "../workspace/reviewRevision";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 import { BUILD_IN_PLACE_OPENING } from "./intentBrief";
 
@@ -306,6 +308,60 @@ describe("CrewSupervisor personal workspace (Step 4)", () => {
     const read = await h.specs[0]?.knowledge?.read({ action: "get", ids: ["s-zone01"] });
 
     expect(read).toContain("zone.ts is unchanged since it was kept");
+  });
+
+  it("keeps a personal validation plan and proof against the clean workspace HEAD", async () => {
+    const h = liveSetup(fakeCrewmate());
+    vi.mocked(h.workspace.branchHead).mockImplementation(readBranchHead);
+    execFileSync("git", ["-C", h.workspaceDir, "config", "--local", "commit.gpgsign", "false"]);
+    const { taskId } = await h.supervisor.intake.commission({
+      title: "Tokyo clock",
+      intent: { goal: "g", userWords: "w", kind: "personal-ui" },
+    });
+    await tick();
+    const report = h.specs.at(-1)?.onReport;
+    if (!report) throw new Error("the personal workspace report tool is not bound");
+    expect(h.tasks.get(taskId)).toMatchObject({ branch: "", worktreeDir: "" });
+
+    const plan = () =>
+      report("Planned the clock check.", undefined, {
+        validation: {
+          kind: "plan",
+          previousRevision: 0,
+          reason: "Check the clock.",
+          scenarios: [],
+        },
+      });
+    await expect(plan()).rejects.toThrow("The task's committed version cannot be read");
+
+    writeFileSync(join(h.workspaceDir, "clock.md"), "Tokyo clock\n");
+    const { sha: head } = await commitWorkspace(h.workspaceDir, "Save the clock.");
+    if (!head) throw new Error("the fixture has no committed version");
+    await expect(plan()).resolves.toContain("Validation plan recorded at scenario revision 1");
+    expect(h.tasks.get(taskId)?.delivery?.validationHead).toBe(head);
+
+    const run = (version: string) =>
+      report("The clock check was interrupted.", undefined, {
+        validation: {
+          kind: "run",
+          id: "clock-check",
+          head: version,
+          scenarioRevision: 1,
+          completion: "interrupted",
+          verdict: "inconclusive",
+          reason: "The clock closed before it could be read.",
+          observations: [],
+          evidence: [],
+        },
+      });
+    writeFileSync(join(h.workspaceDir, "draft.md"), "Uncommitted notes\n");
+    await expect(run(head)).rejects.toThrow("Commit the current work before validation");
+    const { sha: next } = await commitWorkspace(h.workspaceDir, "Save the notes.");
+    if (!next) throw new Error("the fixture has no newer committed version");
+    await expect(run(head)).rejects.toThrow(`Run validation on ${next} and send head ${next}`);
+    expect(h.tasks.get(taskId)?.delivery?.liveValidation?.runs).toEqual([]);
+    await expect(run(next)).resolves.toContain("Validation recorded at evidence revision 1");
+    expect(h.tasks.get(taskId)?.delivery?.liveValidation?.runs).toMatchObject([{ head: next }]);
   });
 
   // INF-1677: a panel build ends with the default completion. The host saves
