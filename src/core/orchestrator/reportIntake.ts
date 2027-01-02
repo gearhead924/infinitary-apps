@@ -44,6 +44,8 @@ import { TaskGraphRefusal } from "../tasks/taskGraph";
 import { resultRefusal } from "../tasks/taskResult";
 import { TaskService } from "../tasks/taskService";
 import type { ReportDeclaration } from "../tasks/taskTurns";
+import { git } from "../workspace/git";
+import { assertCheckoutRoot } from "../workspace/unmergedWork";
 import { crewmateAnswerAsk } from "./answerDelivery";
 import type { AskEnding } from "./askEnding";
 import { cardEmitter, crewmateCardId } from "./cardEmit";
@@ -332,23 +334,40 @@ export class ReportIntake {
     return record.repoId && branch ? { repoId: record.repoId, branch } : undefined;
   }
 
+  private personalValidationDir(record: TaskRecord): string | undefined {
+    const repo = record.repoId ? this.options.repos.get(record.repoId) : undefined;
+    return repo?.kind === "personal" ? repo.path : undefined;
+  }
+
   async validationHead(record: TaskRecord): Promise<string> {
-    const head =
-      (await checkedOutHead(this.options, record)) ??
-      (record.deviceId
-        ? (await this.options.machines?.revision(record.deviceId, record.id))?.headSha
-        : record.branch
-          ? await this.options.workspace.branchHead(record.repoDir, record.branch)
-          : undefined);
+    const personalDir = this.personalValidationDir(record);
+    const head = personalDir
+      ? await assertCheckoutRoot(personalDir)
+          .then(() => this.options.workspace.branchHead(personalDir, "HEAD"))
+          .catch(() => undefined)
+      : ((await checkedOutHead(this.options, record)) ??
+        (record.deviceId
+          ? (await this.options.machines?.revision(record.deviceId, record.id))?.headSha
+          : record.branch
+            ? await this.options.workspace.branchHead(record.repoDir, record.branch)
+            : undefined));
     if (!head)
       throw new Error("The task's committed version cannot be read; validation remains held.");
     return head;
   }
 
-  private async requireCleanValidationWork(record: TaskRecord, head: string): Promise<void> {
-    if ((!record.deviceId && !record.worktreeDir) || !record.branch)
+  private async requireCleanValidationWork(
+    record: TaskRecord,
+    head: string,
+    personalDir?: string,
+  ): Promise<void> {
+    if (!personalDir && ((!record.deviceId && !record.worktreeDir) || !record.branch))
       throw new Error("The validation working copy cannot be read; nothing may run.");
-    const status = await this.workStatus(record, { strict: true });
+    const status = personalDir
+      ? await git(personalDir, ["status", "--porcelain", "--untracked-files=all"])
+          .then((porcelain) => ({ dirty: porcelain !== "" }))
+          .catch(() => undefined)
+      : await this.workStatus(record, { strict: true });
     const actual = await this.validationHead(record).catch(() => undefined);
     if (!status || status.dirty || actual !== head)
       throw new Error(
@@ -409,8 +428,12 @@ export class ReportIntake {
       (input.kind === "run" ||
         (input.kind === "request" && input.request.kind === "effect") ||
         (input.kind === "effect-state" && input.state === "started"))
-    )
-      await this.requireCleanValidationWork(owner, currentHead);
+    ) {
+      // A proof run can name the shared checkout, but it has no task branch
+      // against which to establish a pre-change effect or authorize a write.
+      const personalDir = input.kind === "run" ? this.personalValidationDir(owner) : undefined;
+      await this.requireCleanValidationWork(owner, currentHead, personalDir);
+    }
     if (input.kind === "request" && input.request.kind === "effect" && input.request.preChange) {
       // A part built on an approved version has changed only what it added to that version.
       const builtOn = this.options.tasks.graph.startedOn(owner)?.head;

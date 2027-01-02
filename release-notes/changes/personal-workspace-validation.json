@@ -1,0 +1,13 @@
+{
+  "entries": [
+    {
+      "id": "personal-workspace-validation",
+      "kind": "fix",
+      "area": "crewmates",
+      "title": "Crews can record validation in the personal workspace",
+      "body": "Validation plans and proof use the workspace's own commit. Proof still requires a clean checkout at the commit it names.",
+      "noPicture": "The fix changes which commit the app reads, not how any screen looks.",
+      "provenance": { "origin": "change" }
+    }
+  ]
+}
