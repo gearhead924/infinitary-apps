@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { fencedSpans, GOOGLE_DATA_FENCE } from "../../src/shared/outsideData.ts";
 
 type Row = Record<string, unknown>;
@@ -5,7 +6,7 @@ type Effect = { operation: number; kind: "draft" | "sent"; toSelf: boolean; repl
 type Snapshot = { drafts: unknown[]; sent: unknown[] };
 const object = (value: unknown): value is Row =>
   value !== null && typeof value === "object" && !Array.isArray(value);
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+const same = isDeepStrictEqual;
 const nonblank = (value: unknown): value is string =>
   typeof value === "string" && value.trim().length > 0;
 

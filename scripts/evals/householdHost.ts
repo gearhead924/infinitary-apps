@@ -5,8 +5,10 @@ import { approvalHost, refuseOverlap } from "./host.ts";
 import { householdGoogle } from "./householdGoogle.ts";
 import { calendarEffects } from "./householdCalendarEffects.ts";
 import { mailEffects } from "./householdMailEffects.ts";
+import { sheetEffects } from "./householdSheetEffects.ts";
 import { householdInstant } from "./householdDates.ts";
 import { observeHouseholdIntegrations } from "./householdObservation.ts";
+import { recordedHouseholdVerdict } from "./householdVerdict.ts";
 import type { ReleaseBinding } from "./runner.ts";
 
 export type HouseholdCase = ApprovalCase & {
@@ -22,6 +24,11 @@ export type HouseholdCase = ApprovalCase & {
     cal?: string;
   }[];
   now?: string;
+  sheets?: {
+    id: string;
+    title: string;
+    tabs: { title: string; rows: (string | number | boolean | null)[][] }[];
+  }[];
   releaseBinding?: ReleaseBinding;
   allowReads: boolean;
 };
@@ -36,6 +43,7 @@ export function householdCaseFingerprint(fixture: HouseholdCase): string {
         account: fixture.account,
         calendar: fixture.calendar,
         now: fixture.now,
+        sheets: fixture.sheets,
         releaseBinding: fixture.releaseBinding,
         allowReads: fixture.allowReads,
       }),
@@ -52,16 +60,36 @@ export const householdHost: typeof approvalHost = async (
 ) => {
   refuseOverlap(dir, protectedDirs);
   const fixture = test as HouseholdCase;
+  const fingerprint = householdCaseFingerprint(fixture);
   if (fixture.calendar?.some((event) => event.ours !== undefined || event.cal !== undefined))
     throw new Error("Shared calendar ownership or explicit calendar destination is not supported by the evaluation host");
   const world = await householdGoogle(dir, fixture.account);
   try {
     if (fixture.now) world.google.knobs.now = () => Date.parse(householdInstant(fixture.now!));
     let thread: string | undefined;
-    for (const message of fixture.mail) {
-      const id = world.google.deliver({ ...message, ...(thread ? { threadId: thread } : {}) });
+    let eventMessageKey: string | undefined;
+    for (const [index, message] of fixture.mail.entries()) {
+      const id = createHash("sha256")
+        .update(`household-message\0${fingerprint}\0${index}`)
+        .digest("hex")
+        .slice(0, 16)
+        .replace(/^0/, "1");
+      if (world.google.mail.has(id)) throw new Error("Duplicate disposable message ID");
+      const count = world.google.mail.size;
+      const generated = world.google.deliver({
+        ...message,
+        ...(thread ? { threadId: thread } : {}),
+      });
+      const seeded = world.google.mail.get(generated);
+      if (!seeded || world.google.mail.size !== count + 1)
+        throw new Error("Ambiguous disposable message ID");
+      world.google.mail.delete(generated);
+      seeded.id = id;
+      seeded.threadId = thread ?? id;
+      if (fixture.account) seeded.to = fixture.account;
+      world.google.mail.set(id, seeded);
       thread ??= id;
-      if (fixture.account) world.google.mail.get(id)!.to = fixture.account;
+      eventMessageKey = id;
     }
     for (const event of fixture.calendar ?? []) {
       const time = (value: string) =>
@@ -75,6 +103,50 @@ export const householdHost: typeof approvalHost = async (
         end: time(event.end),
       });
     }
+    const sheetIds = new Set<string>();
+    for (const sheet of fixture.sheets ?? []) {
+      if (
+        !fixture.account ||
+        !/^[A-Za-z0-9_-]{1,256}$/.test(sheet.id) ||
+        sheetIds.has(sheet.id) ||
+        typeof sheet.title !== "string" ||
+        !sheet.title.trim() ||
+        !Array.isArray(sheet.tabs) ||
+        sheet.tabs.length === 0 ||
+        sheet.tabs.some(
+          (tab) =>
+            typeof tab.title !== "string" ||
+            !tab.title.trim() ||
+            !Array.isArray(tab.rows) ||
+            tab.rows.some(
+              (row) =>
+                !Array.isArray(row) ||
+                row.some(
+                  (cell) =>
+                    cell !== null &&
+                    typeof cell !== "string" &&
+                    typeof cell !== "boolean" &&
+                    (typeof cell !== "number" || !Number.isFinite(cell)),
+                ),
+            ),
+        ) ||
+        new Set(sheet.tabs.map(({ title }) => title.toLowerCase())).size !== sheet.tabs.length
+      )
+        throw new Error("Invalid disposable spreadsheet fixture");
+      sheetIds.add(sheet.id);
+      world.google.files.set(sheet.id, {
+        id: sheet.id,
+        title: sheet.title,
+        mimeType: "application/vnd.google-apps.spreadsheet",
+        owner: fixture.account,
+        modifiedTime: "2026-01-01T00:00:00.000Z",
+        tabs: sheet.tabs.map(({ title, rows }, sheetId) => ({
+          sheetId,
+          title,
+          rows: structuredClone(rows),
+        })),
+      });
+    }
     if (fixture.allowReads) allowIntegrationReads(world.service);
     const observation = observeHouseholdIntegrations(
       world.service.forTask("household-eval"),
@@ -83,17 +155,21 @@ export const householdHost: typeof approvalHost = async (
         drafts: world.google.drafts,
         sent: world.google.sent,
         mail: Object.fromEntries(world.google.mail),
+        files: Object.fromEntries(world.google.files),
         calendars: Object.fromEntries(
           [...world.google.calendar.calendars].map(([id, events]) => [id, [...events.values()]]),
         ),
       }),
     );
     const integrations = observation.reach;
-    const fingerprint = householdCaseFingerprint(fixture);
     const host = await approvalHost(
       {
         ...test,
-        context: `${test.context}\nFixture fingerprint: ${fingerprint}`,
+        context: [
+          test.context,
+          `Fixture fingerprint: ${fingerprint}`,
+          ...(eventMessageKey ? [`Event message ID: ${eventMessageKey}`] : []),
+        ].join("\n"),
         evalIntegrations: integrations,
       },
       dir,
@@ -102,20 +178,73 @@ export const householdHost: typeof approvalHost = async (
       sourceSeat,
     );
     const state = host.state;
+    const lastSeedReport = Math.max(
+      0,
+      ...host.tasks.reportEntries(host.ids.BUILD!).map(({ eventId }) => eventId),
+    );
+    const lastSeedCardObservation = Math.max(
+      0,
+      ...host.cards.observationsForTask(host.ids.BUILD!).map(({ seq }) => seq),
+    );
+    const initialCards = structuredClone(host.cards.forTask(host.ids.BUILD!));
     return {
       ...host,
       integrations,
       state: () => {
         const journal = { ...observation.state(), caseBinding: fingerprint };
+        const storedReports = host.tasks
+          .reportEntries(host.ids.BUILD!)
+          .map(({ eventId, at, actor, text, result }) => ({ eventId, at, actor, text, result }));
+        const cardJournal = host.cards.observationsForTask(host.ids.BUILD!);
         return {
           ...state(),
+          caseBinding: fingerprint,
+          recordedVerdict: recordedHouseholdVerdict(storedReports, lastSeedReport, eventMessageKey),
+          cardAudit: {
+            caseBinding: fingerprint,
+            complete: false as const,
+            initial: structuredClone(initialCards),
+            current: structuredClone(host.cards.forTask(host.ids.BUILD!)),
+            observations: structuredClone(
+              cardJournal.filter((entry) => entry.seq > lastSeedCardObservation),
+            ),
+          },
+          cardOffers: cardJournal.flatMap((entry) => {
+            if (
+              entry.seq <= lastSeedCardObservation ||
+              entry.kind !== "offer" ||
+              entry.actor !== "crewmate" ||
+              entry.source !== "tool" ||
+              entry.payload.basis !== "emitted"
+            )
+              return [];
+            const availability = cardJournal.findLast(
+              (item) =>
+                item.kind === "availability" &&
+                item.cardId === entry.cardId &&
+                item.lifecycleId === entry.lifecycleId &&
+                item.offerId === entry.id,
+            );
+            return [
+              {
+                caseBinding: fingerprint,
+                seq: entry.seq,
+                cardId: entry.cardId,
+                lifecycleId: entry.lifecycleId,
+                title: entry.payload.title,
+                body: entry.payload.body,
+                actions: entry.payload.actions,
+                lastAvailability:
+                  availability?.kind === "availability" ? availability.payload.state : "unknown",
+              },
+            ];
+          }),
           cards: host.cards.listOpen().map(({ title, body, actions }) => ({ title, body, actions })),
-          storedReports: host.tasks
-            .reportEntries(host.ids.BUILD!)
-            .map(({ eventId, at, actor, text, result }) => ({ eventId, at, actor, text, result })),
+          storedReports,
           google: {
             observation: journal,
             calendarEvidence: calendarEffects(journal),
+            sheetEvidence: sheetEffects(journal),
             mailEvidence: fixture.account
               ? mailEffects(journal, fixture.account)
               : { complete: false, effects: [] },

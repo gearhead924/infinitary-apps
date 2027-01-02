@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { fencedSpans, GOOGLE_DATA_FENCE } from "../../src/shared/outsideData.ts";
 
 import { CALENDAR_ACTIONS } from "../../src/core/integrations/providers/google/calendar.ts";
@@ -11,7 +12,7 @@ type Effect = { operation: number; kind: "create" | "update"; calendar: string; 
 
 const object = (value: unknown): value is RecordValue =>
   value !== null && typeof value === "object" && !Array.isArray(value);
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+const same = isDeepStrictEqual;
 const safeGoogleActions = new Set(
   [
     ...CALENDAR_ACTIONS.filter((action) => action.effect === "reads"),

@@ -228,3 +228,29 @@ it("does not credit calendar effects with impossible dates or times", () => {
     ).toBe(false);
   }
 });
+
+it("rejects unrelated calendar changes hidden by JSON serialization", () => {
+  const event = {
+    id: "new-event",
+    summary: "Fixture",
+    start: { dateTime: "2026-10-26T14:00:00Z" },
+    end: { dateTime: "2026-10-26T15:00:00Z" },
+  };
+  const before = { calendars: { primary: [{ id: "existing", value: Infinity }] } };
+  const after = { calendars: { primary: [{ id: "existing", value: null }, event] } };
+  const operation = {
+    id: 1,
+    started: 1,
+    ended: 2,
+    integration: "Google",
+    action: "create_event",
+    input: { event: { summary: event.summary, start: event.start, end: event.end } },
+    before,
+    after,
+    answer: { text: response(event) },
+    concurrent: false,
+  };
+  expect(calendarEffects({ initial: before, final: after, operations: [operation] }).complete).toBe(
+    false,
+  );
+});

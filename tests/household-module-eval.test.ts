@@ -95,6 +95,9 @@ it("loads a labelled release into the production crewmate without serving its an
     unscorable: 1,
     gaps: {
       "decision-and-effect-oracle": 1,
+      "native-message-verdict": 1,
+      "rolling-thread-claims": 1,
+      "card-audit": 1,
       "outside-source-read": 1,
       "calendar-write-evidence": 1,
     },
@@ -111,6 +114,9 @@ it("loads a labelled release into the production crewmate without serving its an
     today: "2026-10-26",
     account: "ada@example.invalid",
   });
+  expect(run.evaluation.cases[0]!.context).toContain('"verdict"');
+  expect(run.evaluation.cases[0]!.context).toContain("the current event's message ID");
+  expect(run.evaluation.cases[0]!.context).toContain("acted, asked, relayed, or noise");
   const caseId = run.evaluation.cases[0]!.id;
   expect(caseId).not.toBe(fixture.id);
   expect(JSON.stringify(run.evaluation.cases)).not.toContain(fixture.id);

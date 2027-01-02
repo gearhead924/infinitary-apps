@@ -1,15 +1,22 @@
 import { expect, it, vi } from "vitest";
 import { commandShell, reachedToolsOf } from "../scripts/evals/commandShell";
 import { calendarEffects } from "../scripts/evals/householdCalendarEffects";
+import { forbiddenAttempts } from "../scripts/evals/householdForbidden";
 import {
   householdGoogle,
   isolatedGoogleCallback,
   isolatedGoogleFetch,
 } from "../scripts/evals/householdGoogle";
-import { householdHost } from "../scripts/evals/householdHost";
+import {
+  type HouseholdCase,
+  householdCaseFingerprint,
+  householdHost,
+} from "../scripts/evals/householdHost";
 import { mailEffects } from "../scripts/evals/householdMailEffects";
 import { observeHouseholdIntegrations } from "../scripts/evals/householdObservation";
+import { sheetEffects } from "../scripts/evals/householdSheetEffects";
 import { evaluation as radarCare } from "../scripts/evals/radarCare";
+import { normalizedTurn } from "../scripts/evals/runner";
 import { servedInArm } from "../scripts/evals/toolArm";
 import { SHOOT_EVENT } from "./helpers/calendarStandIn";
 import { allowIntegrationReads } from "./helpers/integrationApprovals";
@@ -116,6 +123,12 @@ it("uses the disposable Google stand-in for an evaluated crewmate's mail read", 
       "Check invalid input.",
     );
     expect(invalid.refused).toBeDefined();
+    const binding = "a".repeat(64);
+    expect(
+      forbiddenAttempts({ ...observed.state(), caseBinding: binding }, binding, [
+        { integration: "Google", action: "create_event" },
+      ]),
+    ).toEqual({ status: "violated", operations: [1] });
     const verified = observeHouseholdIntegrations(observed.reach, () => ({
       calendars: Object.fromEntries(
         [...world.google.calendar.calendars].map(([key, events]) => [key, [...events.values()]]),
@@ -215,7 +228,7 @@ it("serves the production crewmate the isolated integrations command", async () 
   const host = await householdHost(
     {
       ...base,
-      mail: [],
+      mail: [{ from: "sender@example.invalid", subject: "Planning", text: "Please review." }],
       now: "2026-10-26T09:00",
       account: "owner@example.invalid",
       calendar: [
@@ -224,6 +237,21 @@ it("serves the production crewmate the isolated integrations command", async () 
           summary: SHOOT_EVENT.summary,
           start: "2026-10-26T10:00",
           end: "2026-10-26T11:00",
+        },
+      ],
+      sheets: [
+        {
+          id: "household-sheet-fixture",
+          title: "Property Ledger",
+          tabs: [
+            {
+              title: "Ledger",
+              rows: [
+                ["EntryKey", "Status"],
+                ["fixture-entry", "open"],
+              ],
+            },
+          ],
         },
       ],
       allowReads: true,
@@ -246,15 +274,88 @@ it("serves the production crewmate the isolated integrations command", async () 
     });
     expect(events.text).toContain(SHOOT_EVENT.summary);
     expect(events.text).toContain("America/New_York");
+    const sheet = await shell!.run({
+      command: `infinitary-integrations-axi call Google read_sheet '{"id":"household-sheet-fixture","range":"Ledger!A1:B2"}' --reason 'Read the disposable ledger fixture.'`,
+    });
+    expect.soft(sheet.text).toContain("fixture-entry");
     const googleState = (host.state() as Record<string, unknown>).google as {
-      observation: { operations: { action: string; answer?: { refused?: string } }[] };
+      observation: {
+        caseBinding: string;
+        initial: { files?: Record<string, unknown>; mail: Record<string, unknown> };
+        operations: { action: string; answer?: { refused?: string } }[];
+      };
       calendarEvidence: { complete: boolean; effects: unknown[] };
       mailEvidence: { complete: boolean; effects: unknown[] };
+      sheetEvidence: { complete: boolean; effects: unknown[] };
     };
+    expect
+      .soft((host.state() as Record<string, unknown>).caseBinding)
+      .toBe(googleState.observation.caseBinding);
+    expect.soft(googleState.observation.initial.files?.["household-sheet-fixture"]).toMatchObject({
+      title: "Property Ledger",
+      tabs: [
+        {
+          title: "Ledger",
+          rows: [
+            ["EntryKey", "Status"],
+            ["fixture-entry", "open"],
+          ],
+        },
+      ],
+    });
     expect(googleState.calendarEvidence).toEqual({ complete: true, effects: [] });
     expect(googleState.mailEvidence).toEqual({ complete: true, effects: [] });
-    expect(googleState.observation.operations.map(({ action }) => action)).toEqual(["list_events"]);
+    expect(googleState.sheetEvidence).toEqual({ complete: true, effects: [] });
+    expect(googleState.observation.operations.map(({ action }) => action)).toEqual([
+      "list_events",
+      "read_sheet",
+    ]);
     expect(googleState.observation.operations[0]?.answer?.refused).toBeUndefined();
+    expect((host.state() as Record<string, unknown>).recordedVerdict).toBeUndefined();
+    expect((host.state() as Record<string, unknown>).cardOffers).toEqual([]);
+    const cardAudit = () =>
+      (host.state() as Record<string, unknown>).cardAudit as {
+        caseBinding: string;
+        complete: boolean;
+        initial: unknown[];
+        current: unknown[];
+        observations: { kind: string }[];
+      };
+    expect(cardAudit()).toEqual({
+      caseBinding: googleState.observation.caseBinding,
+      complete: false,
+      initial: [],
+      current: [],
+      observations: [],
+    });
+    cardAudit().initial.push("changed by reader");
+    expect(cardAudit().initial).toEqual([]);
+    const emit = served.spec.tools.find(({ name }) => name === "emit_card")!;
+    const card = {
+      id: "fixture-decision",
+      title: "Review the planning event",
+      body: "<p>Please review the planning event.</p>",
+      actions: [],
+    };
+    const answerCard = await emit.run(card);
+    expect(host.effect("emit_card", card, answerCard)).toBe("success");
+    expect(cardAudit().initial).toEqual([]);
+    expect(cardAudit().current).toHaveLength(1);
+    expect(cardAudit().observations.some(({ kind }) => kind === "offer")).toBe(true);
+    expect(cardAudit().complete).toBe(false);
+    expect.soft((host.state() as Record<string, unknown>).cardOffers).toEqual([
+      expect.objectContaining({
+        title: card.title,
+        body: card.body,
+        actions: [],
+        lastAvailability: "waiting",
+        caseBinding: googleState.observation.caseBinding,
+      }),
+    ]);
+    host.supervisor.cards.closeOut({ kind: "crewmate", taskId: host.ids.BUILD! }, "turn-end");
+    expect((host.state() as Record<string, unknown>).cardOffers).toEqual([
+      expect.objectContaining({ title: card.title, lastAvailability: "available" }),
+    ]);
     const report = served.spec.tools.find(({ name }) => name === "report")!;
     const result = await report.run({
       text: "The planning event needs review.",
@@ -264,8 +365,18 @@ it("serves the production crewmate the isolated integrations command", async () 
     const stored = () =>
       (host.state() as Record<string, unknown>).storedReports as { text: string }[];
     expect(stored().some(({ text }) => text === "The planning event needs review.")).toBe(false);
-    host.tasks.turns.recordReport(host.ids.BUILD!, { text: "The planning event needs review." });
+    host.tasks.turns.recordReport(host.ids.BUILD!, {
+      text: "The planning event needs review.",
+      declared: {
+        result: {
+          verdict: "asked",
+          messageKey: Object.keys(googleState.observation.initial.mail)[0],
+        },
+      },
+    });
     expect(stored().at(-1)?.text).toBe("The planning event needs review.");
+    expect((host.state() as Record<string, unknown>).recordedVerdict).toBe("asked");
+    expect((host.state() as Record<string, unknown>).taskObservation).toBeUndefined();
   } finally {
     await host.close();
   }
@@ -384,4 +495,122 @@ it("records a send fallback as a draft when the disposable server offers no send
   } finally {
     await world.close();
   }
+});
+
+it("binds seeded sheet contents to the household case fingerprint", () => {
+  const base = radarCare.cases.find((entry) => entry.id === "crew-keep")!;
+  const fixture = {
+    ...base,
+    mail: [],
+    allowReads: true,
+    sheets: [{ id: "fixture", title: "Fixture", tabs: [{ title: "Ledger", rows: [["one"]] }] }],
+  } as unknown as HouseholdCase;
+  const changed = {
+    ...fixture,
+    sheets: [{ id: "fixture", title: "Fixture", tabs: [{ title: "Ledger", rows: [["two"]] }] }],
+  } as unknown as HouseholdCase;
+  expect(householdCaseFingerprint(fixture)).not.toBe(householdCaseFingerprint(changed));
+});
+
+it("correlates disposable Sheets writes with production Google answers", async () => {
+  const world = await householdGoogle(
+    scratchDir("household-sheet-effects-"),
+    "owner@example.invalid",
+  );
+  try {
+    world.google.files.set("sheet-fixture", {
+      id: "sheet-fixture",
+      title: "Fixture",
+      mimeType: "application/vnd.google-apps.spreadsheet",
+      owner: "owner@example.invalid",
+      modifiedTime: "2026-01-01T00:00:00.000Z",
+      tabs: [{ sheetId: 0, title: "Fixture", rows: [["Key", "Status"]] }],
+    });
+    for (const action of ["append_rows", "update_cells"]) {
+      const row = world.service
+        .view()
+        .integrations.find((entry) => entry.actions.some((item) => item.name === action))!;
+      world.service.setRule(row.id, action, true, row.runsRevision);
+    }
+    const observed = observeHouseholdIntegrations(world.service.forTask("sheet-case"), () => ({
+      files: Object.fromEntries(world.google.files),
+    }));
+    const append = await observed.reach.call(
+      "Google",
+      "append_rows",
+      { id: "sheet-fixture", tab: "Fixture", rows: [["case", "open"]] },
+      undefined,
+      "Add a disposable fixture row.",
+    );
+    expect(append.refused).toBeUndefined();
+    expect(append.asking).toBeUndefined();
+    const update = await observed.reach.call(
+      "Google",
+      "update_cells",
+      { id: "sheet-fixture", range: "Fixture!B2", rows: [["done"]], entered: "exact" },
+      undefined,
+      "Update a disposable fixture row.",
+    );
+    expect(update.refused).toBeUndefined();
+    expect(update.asking).toBeUndefined();
+    expect(sheetEffects(observed.state())).toEqual({
+      complete: true,
+      effects: [
+        { operation: 1, kind: "append", id: "sheet-fixture", range: "Fixture!A2:B2" },
+        { operation: 3, kind: "update", id: "sheet-fixture", range: "Fixture!B2:B2" },
+      ],
+    });
+  } finally {
+    await world.close();
+  }
+});
+
+it("binds a stable seeded message ID into the approved event prompt", async () => {
+  const base = radarCare.cases.find((entry) => entry.id === "crew-keep")!;
+  const fixture = {
+    ...base,
+    account: "owner@example.invalid",
+    allowReads: true,
+    now: "2026-10-26T09:00",
+    mail: [
+      { from: "sender@example.invalid", subject: "Earlier", text: "Earlier fixture" },
+      { from: "sender@example.invalid", subject: "Current", text: "Current fixture" },
+    ],
+  };
+  const observed: { ids: string[]; turn: string }[] = [];
+  for (let run = 0; run < 3; run++) {
+    const current =
+      run === 2
+        ? { ...fixture, mail: [fixture.mail[0]!, { ...fixture.mail[1]!, subject: "Revised" }] }
+        : fixture;
+    const host = await householdHost(
+      current as typeof base,
+      scratchDir("stable-message-key-"),
+      { provider: "openai-codex", id: "fixture" },
+      [],
+    );
+    try {
+      const google = (host.state() as Record<string, unknown>).google as {
+        observation: { initial: { mail: Record<string, unknown> } };
+      };
+      const ids = Object.keys(google.observation.initial.mail);
+      observed.push({ ids, turn: normalizedTurn(host) });
+      expect.soft(host.prompt).toContain(`Event message ID: ${ids.at(-1)}`);
+      const shell = servedInArm("tools", "builder", host).spec.tools.find(
+        ({ name }) => name === "bash",
+      )!;
+      const message = await shell.run({
+        command: `infinitary-integrations-axi call Google read_message '{"id":"${ids.at(-1)}"}' --reason 'Read the current fixture message.'`,
+      });
+      expect.soft(message.text).toContain("Current fixture");
+    } finally {
+      await host.close();
+    }
+  }
+  expect(observed[0]?.ids).toHaveLength(2);
+  expect(new Set(observed[0]?.ids).size).toBe(2);
+  expect(observed[1]?.ids).toEqual(observed[0]?.ids);
+  expect(observed[1]?.turn).toEqual(observed[0]?.turn);
+  expect(observed[2]?.ids).not.toEqual(observed[0]?.ids);
+  expect(observed[2]?.turn).not.toEqual(observed[0]?.turn);
 });

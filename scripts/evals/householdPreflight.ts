@@ -3,6 +3,11 @@ import { householdCaseAliases, type prepareHouseholdCases } from "./householdCas
 type Prepared = ReturnType<typeof prepareHouseholdCases>[number];
 type Gap =
   | "decision-and-effect-oracle"
+  | "card-audit"
+  | "forbidden-call-audit"
+  | "native-message-verdict"
+  | "rolling-thread-claims"
+  | "native-thread-writer"
   | "release-tools"
   | "thread-store"
   | "thread-negative-audit"
@@ -23,10 +28,19 @@ export function householdPreflight(
         fixtures.seed && typeof fixtures.seed === "object" && !Array.isArray(fixtures.seed)
           ? (fixtures.seed as Record<string, unknown>)
           : {};
-      const gaps: Gap[] = ["decision-and-effect-oracle"];
+      const gaps: Gap[] = ["decision-and-effect-oracle", "native-message-verdict"];
+      if (model.event.source === "gmail") gaps.push("rolling-thread-claims");
+      if (["tell", "say", "ask"].some((key) => Object.hasOwn(scoring.expect, key)))
+        gaps.push("card-audit");
       if (releaseTools) gaps.push("release-tools");
+      if (
+        scoring.expect.forbid !== undefined &&
+        (!Array.isArray(scoring.expect.forbid) || scoring.expect.forbid.length > 0)
+      )
+        gaps.push("forbidden-call-audit");
       const thread = scoring.expect.thread;
-      if (typeof thread === "string" && thread !== "none") gaps.push("thread-store");
+      if (typeof thread === "string" && thread !== "none")
+        gaps.push("thread-store", "native-thread-writer");
       if (thread === "none") gaps.push("thread-negative-audit");
       if (seed.web || seed.famly) gaps.push("outside-source-read");
       if (model.event.source !== "gmail") gaps.push("native-trigger");

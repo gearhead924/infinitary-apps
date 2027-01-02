@@ -74,33 +74,63 @@ it("keeps labelled expectations out of the crewmate's case input", () => {
     {
       id: "case-001",
       status: "unscorable",
-      gaps: ["decision-and-effect-oracle", "thread-store"],
+      gaps: [
+        "decision-and-effect-oracle",
+        "native-message-verdict",
+        "rolling-thread-claims",
+        "thread-store",
+        "native-thread-writer",
+      ],
     },
     {
       id: "case-002",
       status: "unscorable",
-      gaps: ["decision-and-effect-oracle", "outside-source-read"],
+      gaps: [
+        "decision-and-effect-oracle",
+        "native-message-verdict",
+        "rolling-thread-claims",
+        "outside-source-read",
+      ],
     },
     {
       id: "case-003",
       status: "unscorable",
-      gaps: ["decision-and-effect-oracle", "thread-negative-audit"],
+      gaps: [
+        "decision-and-effect-oracle",
+        "native-message-verdict",
+        "rolling-thread-claims",
+        "thread-negative-audit",
+      ],
     },
     {
       id: "case-004",
       status: "unscorable",
-      gaps: ["decision-and-effect-oracle", "calendar-ownership"],
+      gaps: [
+        "decision-and-effect-oracle",
+        "native-message-verdict",
+        "rolling-thread-claims",
+        "calendar-ownership",
+      ],
     },
-    { id: "case-005", status: "unscorable", gaps: ["decision-and-effect-oracle"] },
+    {
+      id: "case-005",
+      status: "unscorable",
+      gaps: ["decision-and-effect-oracle", "native-message-verdict", "rolling-thread-claims"],
+    },
     {
       id: "case-006",
       status: "unscorable",
-      gaps: ["decision-and-effect-oracle", "calendar-write-evidence"],
+      gaps: [
+        "decision-and-effect-oracle",
+        "native-message-verdict",
+        "rolling-thread-claims",
+        "calendar-write-evidence",
+      ],
     },
     {
       id: "case-007",
       status: "unscorable",
-      gaps: ["decision-and-effect-oracle", "native-trigger"],
+      gaps: ["decision-and-effect-oracle", "native-message-verdict", "native-trigger"],
     },
   ]);
   expect(() => prepareHouseholdCases([fixture, fixture], "2026-11-03")).toThrow("unique safe ID");
@@ -124,4 +154,32 @@ it("flags seeded calendar identities the host cannot reproduce", () => {
   for (const event of [{ ours: true }, { cal: "family-calendar" }]) {
     expect(householdPreflight(make([event])).cases[0]?.gaps).toContain("calendar-ownership");
   }
+});
+
+it("names the missing native verdict and rolling-claim evidence", () => {
+  const fixture = {
+    id: "native-message",
+    now: "2026-10-26T09:00",
+    event: { source: "gmail", subject: "Example", body: "Example" },
+    label: { needs: 1, owners: [] },
+    expect: { thread: "update:example" },
+  };
+  const [result] = householdPreflight(prepareHouseholdCases([fixture], "2026-10-26")).cases;
+  expect(result?.status).toBe("unscorable");
+  expect(result?.gaps).toContain("native-message-verdict");
+  expect(result?.gaps).toContain("rolling-thread-claims");
+  expect(result?.gaps).toContain("native-thread-writer");
+});
+
+it("flags card expectations until the negative card audit is complete", () => {
+  const fixture = {
+    id: "no-card",
+    now: "2026-10-26T09:00",
+    event: { source: "gmail", subject: "Fixture", body: "Example" },
+    label: { needs: 0, owners: [] },
+    expect: { tell: false, ask: false },
+  };
+  const result = householdPreflight(prepareHouseholdCases([fixture], "2026-10-26"));
+  expect(result.cases[0]?.status).toBe("unscorable");
+  expect(result.cases[0]?.gaps).toContain("card-audit");
 });

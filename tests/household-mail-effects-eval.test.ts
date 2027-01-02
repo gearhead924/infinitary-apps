@@ -169,3 +169,14 @@ it("compares explicit mail restrictions without deciding notification equivalenc
     status: "unscorable",
   });
 });
+
+it("rejects unrelated draft changes hidden by JSON serialization", () => {
+  const journal = draftJournal();
+  const before = { drafts: [{ value: Infinity }], sent: [] };
+  const after = { drafts: [{ value: null }, journal.final.drafts[0]], sent: [] };
+  const operation = { ...journal.operations[0], before, after };
+  expect(
+    mailEffects({ initial: before, final: after, operations: [operation] }, "owner@example.invalid")
+      .complete,
+  ).toBe(false);
+});
