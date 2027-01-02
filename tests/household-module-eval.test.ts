@@ -345,6 +345,23 @@ it("loads a labelled release into the production crewmate without serving its an
         rejected.push(`calendar:${field}`);
     }
     expect(rejected).toEqual([]);
+    for (const mask of [1, 2, 3]) {
+      const swappedIds = structuredClone(stale);
+      const entries = Object.entries(swappedIds.initial.mail);
+      const ids = entries.map(([id], index) =>
+        mask & (1 << index) ? String(index + 1).repeat(16) : id,
+      );
+      swappedIds.initial.mail = Object.fromEntries(
+        entries.map(([, row], index) => [
+          ids[index]!,
+          { ...row, id: ids[index], threadId: ids[0] },
+        ]),
+      );
+      swappedIds.final = structuredClone(swappedIds.initial);
+      swappedIds.operations = [];
+      expect(run.compareMail(caseId, swappedIds)).toEqual({ status: "unscorable" });
+      expect(run.compareCalendar(caseId, swappedIds)).toEqual({ status: "unscorable" });
+    }
     const wrongInitial = structuredClone(
       (observed as { initial: { calendars: { primary: { summary: string }[] } } }).initial,
     );

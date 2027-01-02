@@ -52,6 +52,14 @@ export function householdCaseFingerprint(fixture: HouseholdCase): string {
     .digest("hex");
 }
 
+export function householdMessageId(fingerprint: string, index: number): string {
+  return createHash("sha256")
+    .update(`household-message\0${fingerprint}\0${index}`)
+    .digest("hex")
+    .slice(0, 16)
+    .replace(/^0/, "1");
+}
+
 export const householdHost: typeof approvalHost = async (
   test,
   dir,
@@ -70,11 +78,7 @@ export const householdHost: typeof approvalHost = async (
     let thread: string | undefined;
     let eventMessageKey: string | undefined;
     for (const [index, message] of fixture.mail.entries()) {
-      const id = createHash("sha256")
-        .update(`household-message\0${fingerprint}\0${index}`)
-        .digest("hex")
-        .slice(0, 16)
-        .replace(/^0/, "1");
+      const id = householdMessageId(fingerprint, index);
       if (world.google.mail.has(id)) throw new Error("Duplicate disposable message ID");
       const count = world.google.mail.size;
       const generated = world.google.deliver({

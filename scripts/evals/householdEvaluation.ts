@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { householdCaseAliases, prepareHouseholdCases } from "./householdCases.ts";
-import { householdCaseFingerprint, householdHost, type HouseholdCase } from "./householdHost.ts";
+import { householdCaseFingerprint, householdHost, householdMessageId, type HouseholdCase } from "./householdHost.ts";
 import { readHouseholdRelease } from "./householdRelease.ts";
 import { householdPreflight } from "./householdPreflight.ts";
 import { calendarComparison } from "./householdCalendarComparison.ts";
@@ -63,6 +63,7 @@ function seededMailMatches(journal: unknown, fixture: HouseholdCase): boolean {
     !fixture.now ||
     !fixture.mail.length ||
     !object(journal) ||
+    typeof journal.caseBinding !== "string" ||
     journal.caseBinding !== householdCaseFingerprint(fixture) ||
     !object(journal.initial) ||
     !object(journal.initial.mail) ||
@@ -79,6 +80,7 @@ function seededMailMatches(journal: unknown, fixture: HouseholdCase): boolean {
     return false;
   }
   if (!Number.isSafeInteger(start) || start <= 0) return false;
+  const caseBinding = journal.caseBinding;
   const entries = Object.entries(journal.initial.mail);
   if (entries.length !== fixture.mail.length) return false;
   const at = (index: number) =>
@@ -92,7 +94,7 @@ function seededMailMatches(journal: unknown, fixture: HouseholdCase): boolean {
     const [id, row] = matches[0]!;
     return (
       object(row) &&
-      /^[0-9a-f]{16}$/.test(id) &&
+      id === householdMessageId(caseBinding, index) &&
       row.id === id &&
       row.threadId === thread &&
       row.from === expected.from &&
